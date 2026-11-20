@@ -7,8 +7,10 @@ Runs under ROS 2 Humble's Python (3.10) with the launch file already running:
     PYTHONPATH=. python3 -m trustmap.gazebo_runner --house 200000 \\
         --policy gazebo/policies/ppo_conf.npz --policy follower                  # terminal 2
 
-Episodes (9e): the first 20 E1 test episodes of this house at rho = 0.4 (the
-same test set as the 2D results, 9b), identical for every policy. Per episode:
+Episodes (9e, Q18b, Q22): 50 per house at rho = 0.4, identical for every
+policy. Episodes 1-25 are this house's E1 test episodes (the same test set as
+the 2D results, 9b); episodes 26-50 are drawn by the same recipe for this
+house with the separate fixed seed (250,000, house seed). Per episode:
   1. the target is placed on a random valid cell of its room (Q4) and shown as
      a visual-only model; the robot is moved to the start room's viewpoint;
   2. at every decision the policy chooses a room through the shared RoomSearch
@@ -38,7 +40,7 @@ import numpy as np
 
 from trustmap.baselines import GreedyMapFollower, NearestUnexplored
 from trustmap.camera import target_visible
-from trustmap.episode import DEFAULT_MAX_DECISIONS, EpisodeConfig
+from trustmap.episode import DEFAULT_MAX_DECISIONS, EpisodeConfig, generate_episode
 from trustmap.evaluation import make_test_episodes, play
 from trustmap.gazebo_export import ROBOT_NAME, WORLD_NAME, target_sdf
 from trustmap.generator import generate_house, place_object
@@ -48,19 +50,29 @@ from trustmap.pool import check_rebuilt_house, load_pool
 from trustmap.search import RoomSearch
 
 RHO = 0.4                  # 9e
-EPISODES_PER_HOUSE = 20    # 9e
+EPISODES_PER_HOUSE = 50    # Q18b: 50 per house, 100 per policy over the two houses
+E1_PER_HOUSE = 25          # 9b: the E1 test set has 25 episodes per test house
 TEST_SEED = 200_000        # 9b: the E1 test set
+EXTRA_SEED = 250_000       # Q22: episodes 26-50 of a house, seeded with (EXTRA_SEED, house seed)
 GOAL_TIMEOUT_S = 120.0
 REPO = Path(__file__).resolve().parent.parent
 
 
 def gazebo_episodes(seed, count=EPISODES_PER_HOUSE):
-    """The first `count` E1 test episodes of test house `seed` at rho = 0.4."""
+    """The first `count` Gazebo episodes of test house `seed` at rho = 0.4 (Q22).
+
+    Episodes 0-24 are the house's 25 E1 test episodes; episodes 25-49 are 25 more
+    drawn by the same recipe in the same house with numpy seed (EXTRA_SEED, seed).
+    """
     houses = load_pool("test")
     index = [h.seed for h in houses].index(seed)
     cfg = EpisodeConfig(rho=RHO, kappa=1.0)
-    all_eps = make_test_episodes(houses, cfg, 25, TEST_SEED)
-    return [ep for _, ep in all_eps[index * 25: index * 25 + count]]
+    all_eps = make_test_episodes(houses, cfg, E1_PER_HOUSE, TEST_SEED)
+    episodes = [ep for _, ep in all_eps[index * E1_PER_HOUSE: (index + 1) * E1_PER_HOUSE]]
+    if count > E1_PER_HOUSE:
+        rng = np.random.default_rng([EXTRA_SEED, seed])
+        episodes += [generate_episode(houses[index], cfg, rng) for _ in range(count - E1_PER_HOUSE)]
+    return episodes[:count]
 
 
 def gz_service(service, reqtype, reptype, req):

@@ -6,9 +6,17 @@ Format for each entry: date, file and function affected, the question, the optio
 
 ## Open
 
-None.
+None open. Q22 was decided by Khaled directly in a Claude Code session and is listed first under Resolved until DECISIONS.md records it.
 
 ## Resolved
+
+### Q22 (2026-11-20): where Gazebo episodes 26–50 of each house come from (Q18b, Point 9e)
+
+- Affects: `trustmap/gazebo_runner.py` `gazebo_episodes`, `trustmap/gazebo_summary.py`, new `trustmap/gazebo_reference.py`.
+- Question: Q18b asks for 50 Gazebo episodes in each of houses 200,000 and 200,001, but the Gazebo list was "the first N E1 test episodes of the house", and E1 has exactly 25 episodes per house (9b), so episodes 26–50 are not defined.
+- Options: (A) episodes 1–25 stay the house's E1 test episodes; 26–50 are drawn by the same recipe for that house with a separate fixed seed (250,000 combined with the house seed); a 2D reference run (PyTorch policy on the saved pool house) of all 100 episodes per policy replaces the E1 records in the episode-by-episode check, and itself is checked against E1 on episodes 1–25; (B) a new dedicated list of 50 per house, checked against a 2D reference run, losing the direct link to the E1 test set.
+- Recommendation: (A).
+- Status: decided by Khaled in the Claude Code session of 2026-11-20: (A). To be recorded in DECISIONS.md by the RL chat.
 
 ### Q15 (2026-11-19): the observation does not show the start room (Point 4a, 8a)
 
