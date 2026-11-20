@@ -87,9 +87,11 @@ def test_value_iteration_matches_brute_force_on_thousands_of_episodes():
 
 
 def test_q_learning_reaches_the_optimum(two_bedroom_house):
-    # Point 8c check 2 (E0): tabular Q-learning converges to the value-iteration
-    # Q-values at the start state and picks the same first room.
-    from trustmap.qlearning import q_learning
+    # Point 8c check 2 (E0) with exploring starts (Q20): tabular Q-learning
+    # converges to the value-iteration Q-values in every reachable decision
+    # state and picks the same rooms (up to near-ties).
+    from trustmap.optimum import object_belief
+    from trustmap.qlearning import q_learning, reachable_decision_states
 
     rng = np.random.default_rng(9)
     cfg = EpisodeConfig(rho=0.4, kappa=1.0)
@@ -97,15 +99,24 @@ def test_q_learning_reaches_the_optimum(two_bedroom_house):
         ep = generate_episode(two_bedroom_house, cfg, rng)
         sol = solve_episode(two_bedroom_house, ep, 3)
         Q = q_learning(two_bedroom_house, ep, 3, num_episodes=20_000, seed=i)
-        bits = 1 << ep.start_room
-        q_star = sol.q_values(ep.start_room, bits)
-        allowed = np.isfinite(q_star)
-        best = sol.best_room(ep.start_room, bits)
-        q_learned = Q[ep.start_room, bits]
-        assert int(np.argmax(np.where(allowed, q_learned, -np.inf))) == best
-        assert q_learned[best] == pytest.approx(q_star[best], abs=0.02)
-        # Rarely chosen rooms are only tried through epsilon, so they are noisier.
-        assert np.allclose(q_learned[allowed], q_star[allowed], atol=0.1)
+        states = reachable_decision_states(ep, object_belief(ep, ep.r), 3)
+        assert (ep.start_room, 1 << ep.start_room) in states
+        for current, bits in states:
+            q_star = sol.q_values(current, bits)
+            allowed = np.isfinite(q_star)
+            assert np.allclose(Q[current, bits][allowed], q_star[allowed], atol=0.1)
+            greedy = int(np.argmax(np.where(allowed, Q[current, bits], -np.inf)))
+            assert q_star[greedy] >= q_star[allowed].max() - 0.05
+
+
+def test_reachable_decision_states_count(two_bedroom_house):
+    # With the 3-decision cap and every non-start room possible: 1 state before the
+    # first decision, 4 after it, and 4 * 3 = 12 after the second (current room x other searched room).
+    from trustmap.optimum import object_belief
+    from trustmap.qlearning import reachable_decision_states
+
+    ep = generate_episode(two_bedroom_house, EpisodeConfig(rho=0.4, kappa=1.0), np.random.default_rng(1))
+    assert len(reachable_decision_states(ep, object_belief(ep, ep.r), 3)) == 1 + 4 + 12
 
 
 def test_fixed_order_lines_match_value_iteration_and_c_star():
