@@ -14,9 +14,15 @@ Conditions:
            policies trained at lambda 0.5 (all three variants, 5 seeds) are
            tested at lambda 0 and 1; nothing is trained for this row.
            Run with --condition lam0 lam1.
+  final    checkpoint robustness row (Q17b): at rho = 0.4 only, the main
+           policies (all three variants, 5 seeds) evaluated with their final
+           checkpoint (final_model.zip) instead of the one selected by
+           validation regret (best_model.zip), on the same paired test
+           episodes. Written to final_checkpoint.csv next to the selected one.
 
 Outputs (results/e1/): one records file per condition and rho, table.csv
-(mean and 95% half-width per method, rho and metric), h4.csv; figures
+(mean and 95% half-width per method, rho and metric), h4.csv,
+final_checkpoint.csv; figures
 results/figures/e1_regret and h4_habit_gap.
 """
 
@@ -43,13 +49,18 @@ CONDITIONS = {
     "uniform": Condition("uniform", placement="uniform"),
     "lam0": Condition("lam0", lam=0.0),
     "lam1": Condition("lam1", lam=1.0),
+    "final": Condition("final"),  # same world as main; final checkpoints (Q17b)
 }
+FINAL_RHO = 0.4  # Q17b
 METRICS = ("regret_m", "success", "spl", "success_first_decision", "distance_m")
 PPO_MAIN = (("ppo_conf", "PPO-Conf", "conf"), ("ppo_binary", "PPO-Binary", "binary"),
             ("ppo_noprior", "PPO-NoPrior", "noprior"))
 
 
 def methods_for(name):
+    if name == "final":
+        return [m for key, label, vk in PPO_MAIN
+                for m in ppo_methods(key, label, vk, range(5), checkpoint="final_model.zip")]
     if name == "uniform":
         return [*BASELINES, OPTIMUM, *ppo_methods("ppo_conf", "PPO-Conf (uniform)", "conf", range(3),
                                                    placement="uniform")]
@@ -101,6 +112,28 @@ def h4_rows():
     return rows
 
 
+def final_checkpoint_rows():
+    """Q17b: E1 at rho = 0.4 with the selected (best validation regret) and the final checkpoint.
+
+    Both are evaluated on the same 5,000 paired test episodes; final - selected
+    is a t-interval over the per-seed differences (seed k with seed k).
+    """
+    selected = load_records("e1", CONDITIONS["main"], FINAL_RHO)
+    final = load_records("e1", CONDITIONS["final"], FINAL_RHO)
+    rows = []
+    for key, label, _ in PPO_MAIN:
+        sel, fin = selected.per_seed(key, "regret_m"), final.per_seed(key, "regret_m")
+        n = min(len(sel), len(fin))
+        s_mean, s_half = t_interval(sel)
+        f_mean, f_half = t_interval(fin)
+        d_mean, d_half = t_interval(fin[:n] - sel[:n])
+        rows.append({"rho": FINAL_RHO, "method": label, "seeds": n,
+                     "selected_regret_m": round(s_mean, 4), "selected_regret_m_ci95": round(s_half, 4),
+                     "final_regret_m": round(f_mean, 4), "final_regret_m_ci95": round(f_half, 4),
+                     "final_minus_selected_m": round(d_mean, 4), "final_minus_selected_ci95": round(d_half, 4)})
+    return rows
+
+
 def figures(rows, h4):
     import matplotlib
 
@@ -144,7 +177,7 @@ def figures(rows, h4):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--condition", nargs="+", choices=list(CONDITIONS), default=["main", "uniform"])
+    p.add_argument("--condition", nargs="+", choices=list(CONDITIONS), default=["main", "uniform", "final"])
     p.add_argument("--figures-only", action="store_true", help="skip evaluation, redraw from saved records")
     p.add_argument("--workers", type=int, default=None)
     a = p.parse_args()
@@ -152,7 +185,8 @@ def main():
     if not a.figures_only:
         for name in a.condition:
             cond = CONDITIONS[name]
-            evaluate_condition("e1", cond, TEST_RHOS, methods_for(name), with_c_star=(name == "main"),
+            rhos = (FINAL_RHO,) if name == "final" else TEST_RHOS
+            evaluate_condition("e1", cond, rhos, methods_for(name), with_c_star=(name == "main"),
                                workers=a.workers)
 
     from trustmap.experiments import RESULTS_DIR
@@ -162,6 +196,8 @@ def main():
     write_csv(RESULTS_DIR / "e1" / "table.csv", rows)
     h4 = h4_rows()
     write_csv(RESULTS_DIR / "e1" / "h4.csv", h4)
+    if records_path("e1", CONDITIONS["final"], FINAL_RHO).exists():
+        write_csv(RESULTS_DIR / "e1" / "final_checkpoint.csv", final_checkpoint_rows())
     figures(rows, h4)
 
 

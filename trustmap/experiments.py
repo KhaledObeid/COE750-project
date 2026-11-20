@@ -69,6 +69,7 @@ class Method:
     run_dir: Path | None = None
     variant: Variant | None = None
     kappa_hat: float | None = None  # Bayes-calibrated only (Q16): the fitted kappa
+    checkpoint: str = "best_model.zip"  # PPO only: the selected checkpoint (7d), or final_model.zip (Q17b)
 
 
 class Optimum:
@@ -101,8 +102,10 @@ BASELINES = (
 OPTIMUM = Method("optimum", "Optimum")
 
 
-def ppo_methods(key, label, variant_key, seeds, kappa=1.0, lam=DEFAULT_LAMBDA, placement="table"):
-    """Finished PPO runs under runs/ (evaluated with their best checkpoint, 7d).
+def ppo_methods(key, label, variant_key, seeds, kappa=1.0, lam=DEFAULT_LAMBDA, placement="table",
+                checkpoint="best_model.zip"):
+    """Finished PPO runs under runs/ (evaluated with their best checkpoint, 7d, unless
+    checkpoint="final_model.zip", the Q17b robustness row).
 
     A run counts only once training has finished (final_model.zip exists), so a
     run still in progress is never evaluated with an intermediate checkpoint.
@@ -114,7 +117,7 @@ def ppo_methods(key, label, variant_key, seeds, kappa=1.0, lam=DEFAULT_LAMBDA, p
     for s in seeds:
         run_dir = RUNS_DIR / run_name(variant_key, s, kappa, lam, placement)
         if (run_dir / "final_model.zip").exists():
-            out.append(Method(key, label, s, run_dir, VARIANTS[variant_key]))
+            out.append(Method(key, label, s, run_dir, VARIANTS[variant_key], checkpoint=checkpoint))
         else:
             print(f"  missing or unfinished run {run_dir.name}, skipped")
     return out
@@ -144,7 +147,7 @@ def _policy(method):
     from trustmap.ppo import PPOPolicy
 
     torch.set_num_threads(1)
-    return PPOPolicy(MaskablePPO.load(method.run_dir / "best_model.zip", device="cpu"), method.variant)
+    return PPOPolicy(MaskablePPO.load(method.run_dir / method.checkpoint, device="cpu"), method.variant)
 
 
 def episode_table(episodes, max_decisions, with_c_star):
