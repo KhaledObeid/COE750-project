@@ -14,8 +14,8 @@ What one run does:
 A seed fixes all randomness of one run: starting network weights, the
 episodes drawn by the 8 environment copies, and PPO's own sampling.
 
-SB3 trains in whole rollouts of n_steps x 8 = 16,384 decisions, so a 1M run
-actually stops at 1,015,808 decisions (62 rollouts).
+SB3 trains in whole rollouts of n_steps x 8 = 16,384 decisions, so a 3M run (Q17a)
+actually stops at 3,014,656 decisions (184 rollouts).
 """
 
 import argparse
