@@ -1,0 +1,4 @@
+rho,method,seeds,selected_regret_m,selected_regret_m_ci95,final_regret_m,final_regret_m_ci95,final_minus_selected_m,final_minus_selected_ci95
+0.4,PPO-Conf,5,0.3903,0.0135,0.3778,0.0153,-0.0125,0.0249
+0.4,PPO-Binary,5,0.5304,0.0071,0.5285,0.0221,-0.0019,0.0219
+0.4,PPO-NoPrior,5,2.9975,0.0706,2.9901,0.0511,-0.0074,0.095
