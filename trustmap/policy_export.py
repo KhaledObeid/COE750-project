@@ -4,7 +4,7 @@ ROS 2 Humble's Python is 3.10 without PyTorch, so the Gazebo runner cannot load
 the SB3 model directly. The policy network is small enough to write out by
 hand, which also shows exactly what the trained agent computes:
 
-    h1     = tanh(W1 x + b1)          x = the 25 observation numbers (7b)
+    h1     = tanh(W1 x + b1)          x = the 30 observation numbers (7b, Q15)
     h2     = tanh(W2 h1 + b2)
     scores = Wa h2 + ba               one score (logit) per observation row
     masked rows (already searched, 5a) get score -infinity

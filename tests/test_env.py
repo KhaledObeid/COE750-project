@@ -55,7 +55,7 @@ def test_episode_ends_within_cap_and_mask_shrinks(houses):
     env = TrustMapEnv(houses, EpisodeConfig(rho=0.4, kappa=1.0), rho_range=(0.0, 0.8))
     for seed in range(200):
         obs, _ = env.reset(seed=seed)
-        assert obs.shape == (25,)
+        assert obs.shape == (30,)
         mask = env.action_masks()
         assert mask.sum() == 4  # start room searched
         total, steps, done = 0.0, 0, False
@@ -80,8 +80,9 @@ def test_same_seed_same_episode(houses):
 def test_variant_zeroes_inputs(houses):
     env = TrustMapEnv(houses, EpisodeConfig(rho=0.4, kappa=1.0), variant=Variant.NOPRIOR)
     obs, _ = env.reset(seed=1)
-    rows = obs.reshape(5, 5)
+    rows = obs.reshape(5, 6)
     assert (rows[:, 2] == 0).all() and (rows[:, 3] == 0).all()
+    assert rows[:, 5].sum() == 1  # the start-room flag is not masked (Q15)
 
 
 def test_paired_episodes_identical_for_every_method(houses):

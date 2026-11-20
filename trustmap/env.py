@@ -11,8 +11,8 @@ Action masking (5a, 7a): `action_masks()` returns the five yes/no values of
 the rows that may be chosen. MaskablePPO calls it before every decision and
 gives masked rows probability exactly zero.
 
-The observation is given to the network as one flat list of 25 numbers
-(7b: rows in shuffled order, 5 features each, row after row).
+The observation is given to the network as one flat list of 30 numbers
+(7b: rows in shuffled order, 6 features each including the start-room flag of Q15, row after row).
 """
 
 import dataclasses

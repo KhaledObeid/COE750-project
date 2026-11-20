@@ -1,11 +1,9 @@
 """Does the observation determine the optimal action? (Point 4a; critique point 1, OPEN_QUESTIONS Q15.)
 
-4a says the five rows contain the true state (current room + searched set).
-The belief, however, also depends on the start room: a wrong claim puts the
-object among the three rooms that are neither claimed nor the start room.
-The start room is identifiable at the first decision (the only searched room)
-and at the second (the searched room that is not the current one), but not at
-the third, where two searched rooms besides the current one look alike.
+The belief depends on the current room, the searched set and the start room
+(a wrong claim puts the object among the three rooms that are neither claimed
+nor the start room). Without a start-room flag, the third decision showed two
+searched rooms besides the current one that looked alike; Q15 added the flag.
 
 For every episode we also build the episodes that differ only in which
 non-claimed room was the start, play every reachable decision state, and
@@ -70,14 +68,7 @@ def _conflicts(decision_index):
     return conflicts
 
 
-@pytest.mark.parametrize("decision_index", [0, 1])
-def test_observation_determines_optimal_action_at_first_two_decisions(decision_index):
+@pytest.mark.parametrize("decision_index", [0, 1, 2])
+def test_observation_determines_optimal_action(decision_index):
+    # The third decision (index 2) failed before the start-room flag (Q15).
     assert _conflicts(decision_index) == 0
-
-
-@pytest.mark.xfail(strict=True, reason="known gap: the start room is not visible at the third decision "
-                                        "(docs/OPEN_QUESTIONS.md Q15, trustmap/markov_gap.py)")
-def test_observation_determines_optimal_action_at_third_decision():
-    # Strict: if a start-room flag is ever added to the observation, this test
-    # starts passing and pytest reports it, so the marker gets removed.
-    assert _conflicts(2) == 0

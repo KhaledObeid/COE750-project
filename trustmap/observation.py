@@ -1,7 +1,8 @@
 """Observation builder (Point 4a) and comparison-variant masks (Point 4c).
 
-The observation is a 5 x 5 array: one row per room, in the episode's shuffled
-row order, never containing room IDs or room-type names. Columns:
+The observation is a 5 x 6 array (30 numbers): one row per room, in the
+episode's shuffled row order, never containing room IDs or room-type names.
+Columns:
 
   0 distance    planned distance from the robot's current room viewpoint to this
                 room's viewpoint, divided by the largest room-to-room distance in
@@ -10,14 +11,18 @@ row order, never containing room IDs or room-type names. Columns:
   2 claimed     1 only on the room the map claims
   3 confidence  displayed confidence c on the claimed row, 0 on the others
   4 habit       co-occurrence weight of the target in this room, normalized over the house
+  5 start       1 only on the start room (Q15, DECISIONS 4a refined 2026-11-20)
 
 Rooms the robot only drives through do not count as searched (Point 4b); that
 rule lives in search.RoomSearch.step, which marks only the chosen room.
 
-Known limit (diagnostic in markov_gap.py, docs/OPEN_QUESTIONS.md Q15): the rows
-do not say which searched room was the start room. At the third decision two
-searched rooms besides the current one are shown and nothing tells them apart,
-while the belief over the unsearched rooms can depend on which was the start.
+Why the start-room flag (Q15): a wrong claim puts the object among the rooms
+that are neither claimed nor the start room, so which searched room was the
+start changes the probabilities of the rooms still unsearched. Without the
+flag, at the third decision two searched rooms besides the current one looked
+identical (diagnostic: markov_gap.py). With it the rows contain the current
+room, the searched set and the start room, which is everything the optimum
+uses. It is not map information, so no variant mask zeroes it (4c).
 """
 
 from enum import Enum
@@ -26,7 +31,7 @@ import numpy as np
 
 from trustmap.house import NUM_ROOMS
 
-FEATURES = ("distance", "searched", "claimed", "confidence", "habit")
+FEATURES = ("distance", "searched", "claimed", "confidence", "habit", "start")
 NUM_FEATURES = len(FEATURES)
 
 
@@ -54,7 +59,7 @@ _ZEROED_COLUMNS = {
 
 
 def variant_mask(variant):
-    """1 x 5 mask of the variant, broadcast over the 5 rows."""
+    """Mask of the variant, one entry per feature, broadcast over the 5 rows."""
     mask = np.ones(NUM_FEATURES, dtype=np.float32)
     for name in _ZEROED_COLUMNS[variant]:
         mask[FEATURES.index(name)] = 0.0
@@ -62,7 +67,7 @@ def variant_mask(variant):
 
 
 def build_observation(house, episode, current_room, searched, variant=Variant.CONF):
-    """Build the 5 x 5 observation.
+    """Build the 5 x 6 observation.
 
     current_room: house room index (0-4) where the robot is now.
     searched:     length-5 sequence of booleans in house room order.
@@ -81,5 +86,6 @@ def build_observation(house, episode, current_room, searched, variant=Variant.CO
             float(is_claimed),
             episode.c if is_claimed else 0.0,
             episode.habit[room],
+            float(room == episode.start_room),
         )
     return rows * variant_mask(variant)

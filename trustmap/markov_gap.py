@@ -1,7 +1,10 @@
 """Diagnostic: how much the observation hides about the start room (critique point 1).
 
 This is a check of the Point 4a claim "the rows contain the true state", not a
-result row and not a new experiment. It changes no locked decision.
+result row and not a new experiment. It describes the 5 x 5 observation of the
+v1-1M-results tag, before Q15 added the start-room flag (2026-11-20); its CSV
+in results/diagnostics/ is the measurement that motivated Q15. With the flag,
+tests/test_markov.py checks that the gap is gone.
 
 Why the start room matters. When the claim is wrong, the object is placed among
 the three rooms that are neither claimed nor the start room, by the habit
