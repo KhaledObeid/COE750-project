@@ -1,0 +1,18 @@
+[INFO] [1795216726.040361948] [trustmap_runner]: waiting for Nav2 and the ground-truth pose ...
+episode 200000_0 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 4, 'room': 0, 'optimum_room': 0, 'regret_m': 0.0, 'planned_m': 2.4, 't_decide': 23.06, 't_arrive': 70.788, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 78.676, 't_still': 83.376}
+wrote /home/ubuntu/COE750-project/results/demo/200000_0 (265 overhead frames, success=True)
+episode 200000_1 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 4, 'room': 2, 'optimum_room': 0, 'regret_m': 0.601, 'planned_m': 5.58, 't_decide': 91.54, 't_arrive': 118.092, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 125.964}
+  decision 2: {'k': 2, 'from_room': 2, 'room': 3, 'optimum_room': 0, 'regret_m': 0.33, 'planned_m': 14.34, 't_decide': 125.964, 't_arrive': 188.668, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 196.568, 't_still': 198.28}
+wrote /home/ubuntu/COE750-project/results/demo/200000_1 (451 overhead frames, success=True)
+episode 200000_11 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 3, 'room': 1, 'optimum_room': 1, 'regret_m': 0.0, 'planned_m': 5.91, 't_decide': 206.44, 't_arrive': 235.844, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 243.712}
+  decision 2: {'k': 2, 'from_room': 1, 'room': 0, 'optimum_room': 0, 'regret_m': 0.0, 'planned_m': 3.1, 't_decide': 243.712, 't_arrive': 263.42, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 271.288}
+  decision 3: {'k': 3, 'from_room': 0, 'room': 4, 'optimum_room': 4, 'regret_m': 0.0, 'planned_m': 2.4, 't_decide': 271.288, 't_arrive': 288.648, 'nav_ok': True, 'outcome': 'failure', 'camera_saw_target': False, 't_outcome': 296.504}
+wrote /home/ubuntu/COE750-project/results/demo/200000_11 (385 overhead frames, success=False)
+episode 200000_18 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 0, 'room': 1, 'optimum_room': 1, 'regret_m': 0.0, 'planned_m': 3.1, 't_decide': 304.684, 't_arrive': 317.988, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 325.86}
+  decision 2: {'k': 2, 'from_room': 1, 'room': 3, 'optimum_room': 3, 'regret_m': 0.0, 'planned_m': 5.91, 't_decide': 325.86, 't_arrive': 353.816, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 361.708}
+  decision 3: {'k': 3, 'from_room': 3, 'room': 2, 'optimum_room': 4, 'regret_m': 4.349, 'planned_m': 14.34, 't_decide': 361.708, 't_arrive': 422.664, 'nav_ok': True, 'outcome': 'failure', 'camera_saw_target': False, 't_outcome': 430.548}
+wrote /home/ubuntu/COE750-project/results/demo/200000_18 (528 overhead frames, success=False)

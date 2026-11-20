@@ -1,0 +1,12 @@
+=== demo house 200000 01:18:21
+Nav2 active after about 16 s
+runner exit code 0 (log: results/demo/logs/runner_200000.log)
+=== demo house 200001 01:25:58
+Nav2 active after about 8 s
+runner exit code 0 (log: results/demo/logs/runner_200001.log)
+=== demo house 200002 01:28:33
+Nav2 active after about 8 s
+runner exit code 0 (log: results/demo/logs/runner_200002.log)
+=== demo house 200003 01:32:30
+Nav2 active after about 8 s
+runner exit code 0 (log: results/demo/logs/runner_200003.log)

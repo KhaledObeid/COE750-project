@@ -1,0 +1,7 @@
+[INFO] [1795217562.939160115] [trustmap_runner]: waiting for Nav2 and the ground-truth pose ...
+episode 200003_1 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 1, 'room': 0, 'optimum_room': 0, 'regret_m': 0.0, 'planned_m': 3.7, 't_decide': 15.632, 't_arrive': 35.54, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 43.424, 't_still': 45.852}
+wrote /home/ubuntu/COE750-project/results/demo/200003_1 (145 overhead frames, success=True)
+episode 200003_12 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 1, 'room': 4, 'optimum_room': 0, 'regret_m': 0.146, 'planned_m': 3.7, 't_decide': 54.008, 't_arrive': 73.728, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 81.592, 't_still': 82.2}
+wrote /home/ubuntu/COE750-project/results/demo/200003_12 (136 overhead frames, success=True)

@@ -1,0 +1,10 @@
+[INFO] [1795217325.769925067] [trustmap_runner]: waiting for Nav2 and the ground-truth pose ...
+episode 200002_1 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 4, 'room': 0, 'optimum_room': 0, 'regret_m': 0.0, 'planned_m': 8.3, 't_decide': 15.596, 't_arrive': 51.3, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 59.184}
+  decision 2: {'k': 2, 'from_room': 0, 'room': 1, 'optimum_room': 1, 'regret_m': 0.0, 'planned_m': 5.0, 't_decide': 59.184, 't_arrive': 94.404, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 102.256}
+  decision 3: {'k': 3, 'from_room': 1, 'room': 3, 'optimum_room': 3, 'regret_m': 0.0, 'planned_m': 6.23, 't_decide': 102.256, 't_arrive': 132.48, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 140.356, 't_still': 143.368}
+wrote /home/ubuntu/COE750-project/results/demo/200002_1 (535 overhead frames, success=True)
+episode 200002_2 (rho 0.4)
+  decision 1: {'k': 1, 'from_room': 3, 'room': 1, 'optimum_room': 1, 'regret_m': 0.0, 'planned_m': 6.23, 't_decide': 151.536, 't_arrive': 179.284, 'nav_ok': True, 'outcome': 'not here', 'camera_saw_target': False, 't_outcome': 187.172}
+  decision 2: {'k': 2, 'from_room': 1, 'room': 0, 'optimum_room': 0, 'regret_m': 0.0, 'planned_m': 5.0, 't_decide': 187.172, 't_arrive': 208.128, 'nav_ok': True, 'outcome': 'found', 'camera_saw_target': True, 't_outcome': 216.004, 't_still': 220.228}
+wrote /home/ubuntu/COE750-project/results/demo/200002_2 (298 overhead frames, success=True)
