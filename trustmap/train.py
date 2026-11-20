@@ -38,7 +38,7 @@ from trustmap.ppo import NUM_ENVS, POLICY_KWARGS, PPO_SETTINGS, PPOPolicy
 from trustmap.pool import load_pool
 from trustmap.smoke_houses import smoke_pool
 
-TOTAL_DECISIONS = 1_000_000  # 7d
+TOTAL_DECISIONS = 3_000_000  # 7d, refined by Q17a: L chosen by the PPO-NoPrior pilot (trustmap/pilot.py)
 EVAL_EVERY = 50_000          # 7d
 
 # Point 9a: one policy per variant and seed, trained with rho drawn uniformly

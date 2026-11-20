@@ -16,3 +16,9 @@ checkpoints/
 gazebo/worlds/
 # Raw overhead frames of the demo videos (deleted after trustmap.demo_video builds the MP4)
 results/demo/*/frames/
+# Q17a pilot: only its config and validation curve are kept (copied to results/pilot/)
+runs_pilot/train.log
+runs_pilot/*/*.zip
+runs_pilot/*/train.log
+# local copy of the v1 (1M-decision) runs; they are in git at tag v1-1M-results
+runs_v1/
