@@ -50,6 +50,9 @@ from trustmap.planning import distance_table
 
 # Locked parameters (DECISIONS.md, engineering parameters, 2026-11-18).
 FOOTPRINT_RANGE_M = (8.0, 12.0)
+# Q18c (2026-11-20): the object is at most 1.4 m from its room's viewpoint, the
+# 1.5 m camera range minus Nav2's 0.10 m goal tolerance (see object_candidates).
+PLACEMENT_RADIUS_M = 1.4
 GROWTH_WEIGHTS = {"living": 3.0, "kitchen": 2.0, "dining": 2.0, "bedroom": 2.0, "office": 1.5, "bathroom": 1.0}
 PUBLIC_TYPES = ("kitchen", "living", "dining")
 MIN_ROOM_WIDTH_M = 2.0
@@ -287,21 +290,22 @@ def generate_house(seed):
 
 
 def object_candidates(layout, room):
-    """Cells where the target may be placed in `room` (Q4, locked 2026-11-18).
+    """Cells where the target may be placed in `room` (Q4, radius refined by Q18c on 2026-11-20).
 
-    A floor cell of the room, visible from the room's viewpoint (within 1.5 m,
-    clear line of sight on the wall grid), at least the robot radius away from
-    the viewpoint so the object is not under the robot, and not visible from
-    any other room's viewpoint, so detection is certain in the object's room
-    and impossible elsewhere, exactly as the optimum assumes.
+    A floor cell of the room within PLACEMENT_RADIUS_M (1.4 m) of the room's
+    viewpoint with a clear line of sight on the wall grid, at least the robot
+    radius away from the viewpoint so the object is not under the robot, and
+    not visible from any other room's viewpoint (checked at the full 1.5 m
+    camera range), so detection is certain in the object's room and impossible
+    elsewhere, exactly as the optimum assumes.
 
-    Known edge case (Gazebo only; kept as is by DECISIONS "Gazebo results kept
-    as measured", which forbids changing object placement): a cell up to the
-    full 1.5 m from the viewpoint is allowed, while Nav2 may stop up to its
-    0.10 m goal tolerance away from the viewpoint, so an object near the edge
-    can be just out of range at the real pose (test house 200,001 episode 1:
-    1.487 m). A placement radius of 1.5 - 0.1 = 1.4 m would remove this; it
-    does not affect the 2D results, where detection is "object in chosen room".
+    Why 1.4 m and not the 1.5 m camera range (Q18c): Nav2 may stop up to its
+    0.10 m goal tolerance away from the viewpoint. With the object at most
+    1.4 m from the viewpoint, a robot stopped anywhere within tolerance is at
+    most 1.5 m from it, so the camera still sees it (with 1.5 m, test house
+    200,001 had an object at 1.487 m that the robot missed). No distance,
+    observation or decision changes. The same function is used by the 2D
+    simulator, the Gazebo runner and demo, and the ProcTHOR converter.
     """
     full_circle = 2.0 * math.pi  # the robot turns on the spot: a 360-degree look
     own = layout.viewpoint_xy(room)
@@ -311,7 +315,7 @@ def object_candidates(layout, room):
         xy = layout.grid.cell_to_world(cell)
         if math.dist(xy, own) < ROBOT_RADIUS_M:
             continue
-        if not target_visible(layout.grid, (*own, 0.0), xy, full_circle, DETECTION_RANGE_M):
+        if not target_visible(layout.grid, (*own, 0.0), xy, full_circle, PLACEMENT_RADIUS_M):
             continue
         if any(target_visible(layout.grid, (*o, 0.0), xy, full_circle, DETECTION_RANGE_M) for o in others):
             continue

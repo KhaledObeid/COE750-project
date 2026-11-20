@@ -10,6 +10,7 @@ from trustmap.generator import (
     CONNECTIVITY,
     DOOR_WIDTH_M,
     MIN_ROOM_WIDTH_M,
+    PLACEMENT_RADIUS_M,
     PUBLIC_TYPES,
     ROBOT_RADIUS_M,
     generate_house,
@@ -120,3 +121,21 @@ def test_object_seen_from_own_room_only(layouts):
             for k in range(5):
                 seen = target_visible(L.grid, (*L.viewpoint_xy(k), 0.0), xy, full)
                 assert seen == (k == room)
+
+
+def test_every_placed_object_within_placement_radius(layouts):
+    """Q18c: every candidate cell, and so every placed object, is within 1.4 m of its viewpoint,
+    so a robot stopped within Nav2's 0.10 m goal tolerance is still within the 1.5 m camera range."""
+    assert PLACEMENT_RADIUS_M == pytest.approx(1.4)
+    rng = np.random.default_rng(1)
+    for L in layouts:
+        for room in range(5):
+            vx, vy = L.viewpoint_xy(room)
+            cells = object_candidates(L, room)
+            assert cells
+            for cell in cells:
+                x, y = L.grid.cell_to_world(cell)
+                assert np.hypot(x - vx, y - vy) <= PLACEMENT_RADIUS_M + 1e-9
+            for _ in range(20):
+                x, y = place_object(L, room, rng)
+                assert np.hypot(x - vx, y - vy) <= PLACEMENT_RADIUS_M + 1e-9
