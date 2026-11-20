@@ -18,6 +18,12 @@ Rule (stated in results/demo/README.md):
              with their rho.
 That gives about 10 episodes: 8 successes covering every target, 2 failures.
 These are hand-picked illustrations, not part of the Gazebo result rows.
+
+2D GIF episode (demo_2d.gif and demo_2d_follower.gif; rule written down on
+2026-11-20, reconstructed from the v1 choice, OPEN_QUESTIONS Q23): the first
+E1 test episode of house 200,000 at rho = 0.4, by episode index, in which
+PPO-Conf finds the object, the greedy map follower fails, and PPO-Conf's
+planned distance is shorter than the follower's.
 """
 
 import argparse
@@ -90,14 +96,33 @@ def select(houses=None):
     return chosen, {"candidates_at_rho_0.4": len(cands), "failures_at_rho_0.4": n_fail_04}
 
 
+def gif_episode(houses):
+    """Episode index for the two 2D GIFs (rule in the module docstring)."""
+    from trustmap.baselines import GreedyMapFollower
+    from trustmap.policy_export import NumpyPolicy
+
+    conf, follower = NumpyPolicy(str(POLICY), name="ppo_conf"), GreedyMapFollower()
+    for i, house, ep in house_episodes(DEMO_HOUSES[0], 0.4, houses):
+        a = play(conf, house, ep, DEFAULT_MAX_DECISIONS, np.random.default_rng([DEMO_HOUSES[0], i]))
+        b = play(follower, house, ep, DEFAULT_MAX_DECISIONS, np.random.default_rng([DEMO_HOUSES[0], i]))
+        if a.success and not b.success and a.distance_m < b.distance_m:
+            return {"house": DEMO_HOUSES[0], "episode": i, "rho": 0.4, "ppo_conf_planned_m": round(a.distance_m, 2),
+                    "follower_planned_m": round(b.distance_m, 2), "target": ep.target}
+    return None
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", default=str(REPO / "results" / "demo" / "selection.json"))
     a = p.parse_args()
-    chosen, info = select()
+    houses = load_pool("test")
+    chosen, info = select(houses)
+    gif = gif_episode(houses)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({"rule": __doc__.split("Rule (stated in results/demo/README.md):")[1]
-                                       .split("These are")[0].strip(), **info, "episodes": chosen}, indent=2))
+                                       .split("These are")[0].strip(), **info, "episodes": chosen,
+                                       "gif_episode": gif}, indent=2))
+    print("2D GIF episode:", gif)
     for c in chosen:
         print(c)
     print(info)
