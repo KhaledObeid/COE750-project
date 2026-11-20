@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from trustmap.baselines import BayesNominal, GreedyMapFollower, NearestUnexplored, Random
+from trustmap.baselines import BayesCalibrated, BayesNominal, GreedyMapFollower, NearestUnexplored, Random
 from trustmap.cooccurrence import HABIT_STRENGTH, TARGETS
 from trustmap.episode import DEFAULT_LAMBDA, DEFAULT_MAX_DECISIONS, EpisodeConfig
 from trustmap.evaluation import evaluate, make_test_episodes, solve_all
@@ -68,6 +68,7 @@ class Method:
     seed: int | None = None   # training seed of a PPO run
     run_dir: Path | None = None
     variant: Variant | None = None
+    kappa_hat: float | None = None  # Bayes-calibrated only (Q16): the fitted kappa
 
 
 class Optimum:
@@ -135,6 +136,8 @@ def _policy(method):
     """The policy object of a method: a baseline or the optimum, else the saved PPO network."""
     if method.key in POLICY_CLASSES:
         return POLICY_CLASSES[method.key]()
+    if method.kappa_hat is not None:
+        return BayesCalibrated(method.kappa_hat)
     import torch
     from sb3_contrib import MaskablePPO
 

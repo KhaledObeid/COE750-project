@@ -13,6 +13,9 @@ same loop.
   BayesNominal        the exact optimum computed with the displayed c taken as r
                       (correct use of a confidence that may lie; equals the
                       optimum when kappa = 1)
+  BayesCalibrated     E3 only (Q16): the same planner, but c is first corrected
+                      with a kappa_hat fitted from training-like data
+                      (calibration.py): r_hat = sigmoid(logit(c) / kappa_hat)
 
 The proposal's Bayes-oracle (true r) is the optimum itself, the regret-0
 reference line, so it is not a separate baseline (8d).
@@ -20,6 +23,7 @@ reference line, so it is not a separate baseline (8d).
 
 import numpy as np
 
+from trustmap.calibration import calibrated_reliability
 from trustmap.house import NUM_ROOMS
 from trustmap.optimum import solve_episode
 
@@ -72,11 +76,16 @@ class BayesNominal:
         self._episode = None
         self._solution = None
 
+    def belief(self, c):
+        """The probability that the claim is correct this planner believes, given the displayed c."""
+        return c
+
     def choose(self, search, rng):
         if self._episode is not search.episode:  # new episode: solve once, reuse after
             self._episode = search.episode
             self._solution = solve_episode(
-                search.house, search.episode, search.max_decisions, p_claim_correct=search.episode.c
+                search.house, search.episode, search.max_decisions,
+                p_claim_correct=self.belief(search.episode.c),
             )
         q = self._solution.q_values(search.current_room, search.searched_bits)
         if np.isinf(q).all():
@@ -85,6 +94,23 @@ class BayesNominal:
             # back to the nearest unsearched room so the episode can continue.
             return search.row_of_room(nearest_unsearched_room(search))
         return search.row_of_room(int(np.argmax(q)))
+
+
+class BayesCalibrated(BayesNominal):
+    """Bayes-nominal with a fitted calibration (Q16): believes r_hat = sigmoid(logit(c) / kappa_hat).
+
+    kappa_hat comes from calibration.fit_kappa on training-like episodes; with
+    kappa_hat = 1 it is exactly Bayes-nominal. Evaluation only, used in E3.
+    """
+
+    name = "Bayes-calibrated"
+
+    def __init__(self, kappa_hat):
+        super().__init__()
+        self.kappa_hat = float(kappa_hat)
+
+    def belief(self, c):
+        return calibrated_reliability(c, self.kappa_hat)
 
 
 ALL_BASELINES = (Random, NearestUnexplored, GreedyMapFollower, BayesNominal)
