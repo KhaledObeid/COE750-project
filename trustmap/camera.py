@@ -6,10 +6,15 @@ sight: the straight segment from the robot to the target crosses no blocked
 cell of the occupancy grid. In Gazebo the robot pose comes from ground truth,
 so both simulators call exactly these functions.
 
-The range of about 1.5 m is stated in DECISIONS.md (Agreements). The
-field-of-view angle and the robot's heading on arrival are still open
-(OPEN_QUESTIONS Q4), so the angle is a required argument; a 360-degree look
-is fov_rad = 2*pi.
+The 1.5 m range is stated in DECISIONS.md (Agreements). The robot looks all
+around on arrival (a full turn on the spot, DECISIONS engineering parameters
+Q4), so every caller passes fov_rad = 2*pi; the angle stays an argument so a
+narrower cone can be tested.
+
+In the 2D simulator detection is decided by the search rule "the object is
+in the chosen room" (search.py); this camera is used only to place the
+object so that the rule is true (generator.object_candidates). In Gazebo the
+camera is evaluated at the robot's real pose and logged (camera_agrees).
 """
 
 import math

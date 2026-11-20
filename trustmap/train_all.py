@@ -20,6 +20,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from trustmap.episode import DEFAULT_LAMBDA
 from trustmap.train import run_name
 
 GROUPS = {
@@ -49,7 +50,7 @@ def main():
     runs = [r for g in a.group for r in GROUPS[g]]
     todo = []
     for r in runs:
-        name = run_name(r["variant"], r["seed"], r.get("kappa", 1.0), 0.5, r.get("placement", "table"))
+        name = run_name(r["variant"], r["seed"], r.get("kappa", 1.0), DEFAULT_LAMBDA, r.get("placement", "table"))
         if (Path(a.out) / name / "final_model.zip").exists():
             print(f"skip {name} (already trained)")
         else:

@@ -9,8 +9,9 @@ may move to a neighboring free cell.
                     cells and is allowed only if both cells it squeezes
                     between are free (no cutting through a wall corner).
 
-Which connectivity to use is open (OPEN_QUESTIONS Q3), so it is a required
-argument. Lengths are returned in meters (cells * cell_size).
+Connectivity is a required argument; the house generator uses 8 (locked in
+DECISIONS engineering parameters, Q3). Lengths are returned in meters
+(cells * cell_size).
 
 A* and Dijkstra find the same shortest length on the same grid. Dijkstra
 always expands the cheapest cell not yet finished, so it grows outward from

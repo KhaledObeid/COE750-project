@@ -36,7 +36,7 @@ from trustmap.gazebo_export import overhead_camera
 from trustmap.gazebo_runner import Runner, load_policy, show_target, teleport
 from trustmap.generator import generate_house, place_object
 from trustmap.optimum import solve_episode
-from trustmap.pool import load_pool
+from trustmap.pool import check_rebuilt_house, load_pool
 
 REPO = Path(__file__).resolve().parent.parent
 POLICY = REPO / "gazebo" / "policies" / "ppo_conf.npz"
@@ -216,6 +216,7 @@ def main():
     if not items:
         raise SystemExit(f"no selected episodes for house {a.house}")
     layout = generate_house(a.house)
+    check_rebuilt_house(layout.house)
     houses = load_pool("test")
     policy = load_policy(str(POLICY))
     runner = DemoRunner()

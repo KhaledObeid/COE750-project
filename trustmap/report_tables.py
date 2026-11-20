@@ -143,7 +143,7 @@ def table_gazebo():
            ("Regret (m)", "regret_m", lambda v: f"{float(v):.2f}"),
            ("First-decision success", "success_first_decision", lambda v: f"{float(v):.3f}"),
            ("Planned distance (m)", "planned_m", lambda v: f"{float(v):.2f}"),
-           ("Same choices as 2D", "same_as_2d", lambda v: f"{float(v):.2f}")]
+           ("Same as the 2D E1 records", "matches_e1", lambda v: f"{float(v):.2f}")]
     for label, key, fmt in dec:
         lines.append(r"\quad " + label + " & " + " & ".join(fmt(by[(p, "decision")][key]) for p, _ in policies)
                      + r" \\")

@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 
 from trustmap.generator import ROBOT_RADIUS_M, generate_house
+from trustmap.pool import check_rebuilt_house
 
 REPO = Path(__file__).resolve().parent.parent
 WORLDS_DIR = REPO / "gazebo" / "worlds"
@@ -243,6 +244,7 @@ def write_map(layout, out_dir):
 
 def export_house(seed, out_root=WORLDS_DIR):
     layout = generate_house(seed)
+    check_rebuilt_house(layout.house)  # the exported world must be the saved test-pool house
     out_dir = Path(out_root) / f"house_{seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "world.sdf").write_text(world_sdf(layout))

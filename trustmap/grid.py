@@ -9,8 +9,9 @@ directly: `occupied[row, col]`, row index grows with world y, column index
 grows with world x, and `origin` is the world (x, y) of the lower-left corner
 of cell (0, 0).
 
-Cell size, wall thickness and the inflation radius are still open
-(docs/OPEN_QUESTIONS.md Q3), so they are arguments here, never defaults.
+Cell size, wall thickness and the inflation radius are arguments here, not
+defaults; the locked values (0.10 m cells, 0.20 m walls, 0.20 m inflation,
+DECISIONS engineering parameters Q3) are set in generator.py.
 """
 
 import math
@@ -71,7 +72,7 @@ def inflate(grid, radius_m):
     A cell becomes blocked when its center is within radius_m of the center of
     any blocked cell (a disk around each obstacle cell). Planning on the
     inflated grid lets us treat the robot as a point. radius_m = 0 returns an
-    unchanged copy. The radius is open (OPEN_QUESTIONS Q3).
+    unchanged copy. The house generator uses the robot radius, 0.20 m (Q3).
     """
     if radius_m < 0:
         raise ValueError("radius_m must be non-negative")

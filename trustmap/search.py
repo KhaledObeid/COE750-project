@@ -3,7 +3,7 @@
 One decision = one step: the policy picks one of the 5 observation rows, the
 robot goes to that room's viewpoint along the planned path, and the room is
 checked for the target. This is the core that the Gymnasium environment
-(after Point 7) and the Gazebo runner will both call.
+(env.py) and the Gazebo runner (gazebo_runner.py) both call.
 
 Action masking (Point 5a): the policy may only pick rooms not searched yet.
 `action_mask()` returns five yes/no values, one per observation row; the
@@ -75,7 +75,8 @@ class RoomSearch:
 
         # Point 5b: success is automatic when the target is in the chosen room.
         # Detection is deterministic, so this is "is the object in this room?".
-        # The virtual camera (OPEN_QUESTIONS Q4) must give the same answer.
+        # Objects are placed so the virtual camera gives the same answer (Q4);
+        # Gazebo logs whether it does at the real pose (camera_agrees).
         if room == self.episode.object_room:
             self.done = True
             self.success = True

@@ -29,10 +29,9 @@ import numpy as np
 from trustmap.baselines import BayesNominal, GreedyMapFollower, NearestUnexplored, Random
 from trustmap.cooccurrence import HABIT_STRENGTH, TARGETS
 from trustmap.episode import DEFAULT_LAMBDA, DEFAULT_MAX_DECISIONS, EpisodeConfig
-from trustmap.evaluation import make_test_episodes, play, solve_all
-from trustmap.metrics import episode_metrics
+from trustmap.evaluation import evaluate, make_test_episodes, solve_all
 from trustmap.observation import Variant
-from trustmap.optimum import confidence_threshold
+from trustmap.optimum import confidence_threshold, solve_episode
 from trustmap.pool import load_pool
 
 REPO = Path(__file__).resolve().parent.parent
@@ -74,16 +73,22 @@ class Method:
 class Optimum:
     """Plays the exact optimum (true r, 8a). It is the regret-0 reference line, shown for its
     success, SPL and first-decision success (Q8: first-decision success is always shown next
-    to the optimum's own value)."""
+    to the optimum's own value).
+
+    It solves each episode when it first sees it and keeps that solution while the episode
+    is played (about 5 ms per episode), so it needs nothing from the caller."""
 
     name = "Optimum"
 
-    def __init__(self, solutions_by_episode):
-        self.solutions = solutions_by_episode
+    def __init__(self):
+        self._episode = None
+        self._solution = None
 
     def choose(self, search, rng):
-        sol = self.solutions[id(search.episode)]
-        return search.row_of_room(sol.best_room(search.current_room, search.searched_bits))
+        if search.episode is not self._episode:
+            self._episode = search.episode
+            self._solution = solve_episode(search.house, search.episode, search.max_decisions)
+        return search.row_of_room(self._solution.best_room(search.current_room, search.searched_bits))
 
 
 BASELINES = (
@@ -116,17 +121,20 @@ def ppo_methods(key, label, variant_key, seeds, kappa=1.0, lam=DEFAULT_LAMBDA, p
 
 # --------------------------------------------------------------- evaluation ---
 
-def _policy(method, solutions_by_episode):
-    if method.key == "random":
-        return Random()
-    if method.key == "nearest":
-        return NearestUnexplored()
-    if method.key == "follower":
-        return GreedyMapFollower()
-    if method.key == "bayes_nominal":
-        return BayesNominal()
-    if method.key == "optimum":
-        return Optimum(solutions_by_episode)
+# Methods that need no trained network, by Method.key.
+POLICY_CLASSES = {
+    "random": Random,
+    "nearest": NearestUnexplored,
+    "follower": GreedyMapFollower,
+    "bayes_nominal": BayesNominal,
+    "optimum": Optimum,
+}
+
+
+def _policy(method):
+    """The policy object of a method: a baseline or the optimum, else the saved PPO network."""
+    if method.key in POLICY_CLASSES:
+        return POLICY_CLASSES[method.key]()
     import torch
     from sb3_contrib import MaskablePPO
 
@@ -156,21 +164,11 @@ def episode_table(episodes, max_decisions, with_c_star):
 
 
 def play_records(method, episodes, solutions, seed):
-    """One record per episode for one method."""
-    by_episode = {id(ep): sol for (_, ep), sol in zip(episodes, solutions)}
-    policy = _policy(method, by_episode)
-    rng = np.random.default_rng(seed)  # only Random uses it
-    rec = {f: [] for f in RECORD_FIELDS}
-    for (house, ep), sol in zip(episodes, solutions):
-        search = play(policy, house, ep, DEFAULT_MAX_DECISIONS, rng)
-        m = episode_metrics(search, sol)
-        rec["regret_m"].append(m.regret_m)
-        rec["success"].append(m.success)
-        rec["spl"].append(m.spl)
-        rec["success_first_decision"].append(m.success_first_decision)
-        rec["distance_m"].append(m.distance_m)
-        rec["followed"].append(search.history[0][2] == ep.claimed_room)
-    return {f: np.array(v, dtype=float) for f, v in rec.items()}
+    """One record per episode for one method (the same play loop as validation, evaluation.evaluate)."""
+    metrics = evaluate(_policy(method), episodes, DEFAULT_MAX_DECISIONS, solutions, seed)  # seed: only Random uses it
+    rec = {f: np.array([getattr(m, f) for m in metrics], dtype=float) for f in RECORD_FIELDS if f != "followed"}
+    rec["followed"] = np.array([m.first_room == ep.claimed_room for m, (_, ep) in zip(metrics, episodes)], dtype=float)
+    return {f: rec[f] for f in RECORD_FIELDS}
 
 
 def _evaluate_rho(job):

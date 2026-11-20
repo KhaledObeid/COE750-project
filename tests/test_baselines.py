@@ -7,7 +7,13 @@ from conftest import BATHROOM, BEDROOM_A, KITCHEN, LIVING, random_house
 from tests.test_observation import make_episode
 from trustmap.baselines import ALL_BASELINES, BayesNominal, GreedyMapFollower, NearestUnexplored, Random
 from trustmap.episode import EpisodeConfig, generate_episode
-from trustmap.metrics import episode_metrics, optimum_for
+from trustmap.metrics import episode_metrics
+from trustmap.optimum import solve_episode
+
+
+def optimum_for(search):
+    """The 8a optimum (true r) for the episode being played."""
+    return solve_episode(search.house, search.episode, search.max_decisions)
 from trustmap.search import RoomSearch
 
 

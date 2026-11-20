@@ -12,7 +12,12 @@ row order, never containing room IDs or room-type names. Columns:
   4 habit       co-occurrence weight of the target in this room, normalized over the house
 
 Rooms the robot only drives through do not count as searched (Point 4b); that
-rule lives in whatever code updates `searched`, which comes with Point 5.
+rule lives in search.RoomSearch.step, which marks only the chosen room.
+
+Known limit (diagnostic in markov_gap.py, docs/OPEN_QUESTIONS.md Q15): the rows
+do not say which searched room was the start room. At the third decision two
+searched rooms besides the current one are shown and nothing tells them apart,
+while the belief over the unsearched rooms can depend on which was the start.
 """
 
 from enum import Enum

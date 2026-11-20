@@ -4,14 +4,26 @@
 
 Writes results/gazebo/summary.csv with one line per policy and row:
   decision     success, SPL, decision regret (m), first-decision success and
-               planned distance, all on planned (A*) distances, plus the share of
-               episodes whose decisions equal the 2D simulator's (same_as_2d).
+               planned distance, all on planned (A*) distances, plus
+               matches_e1: the share of episodes whose Gazebo decision metrics
+               equal the stored 2D E1 records of the same episode (9e).
+
+What the decision row is and is not. By the locked design ("Cost of a
+decision"), the decision row is computed on planned distances with the shared
+RoomSearch rules, so it re-plays the 2D trust result in Gazebo; the new
+measurement in Gazebo is driving (end-to-end row). matches_e1 is still a real
+check: the Gazebo side uses the numpy export of the policy (policy_export.py)
+on a house rebuilt from its seed, while E1 used the PyTorch network on the
+saved pool house, so agreement shows that the export, the rebuilt house and
+the episode list are the same as in 2D. The per-episode column same_as_2d
+written by the runner compares the runner with a re-play of the same exported
+policy, so it is true by construction and is not reported.
   end_to_end   driven distance, driving overhead (driven / planned - 1), Nav2
                failure rate (failed goals / goals; a goal fails after two
                attempts, Q11.4), end-to-end success (Q11.5) and the share of
                episodes where the virtual camera at the true pose agreed with
                the search rules.
-Plain Python (csv only), so it also runs under ROS's Python.
+Uses csv and numpy only, so it also runs under ROS's Python.
 """
 
 import argparse
@@ -19,6 +31,39 @@ import csv
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+E1_RECORDS = REPO / "results" / "e1" / "main_rho0.4.npz"   # 9e: rho = 0.4, the E1 test set (9b)
+GAZEBO_POLICY = REPO / "gazebo" / "policies" / "ppo_conf.npz"
+FIRST_TEST_HOUSE = 200_000                                  # 3a: test seeds start here
+EPISODES_PER_TEST_HOUSE = 25                                # 9b
+COMPARED = ("success", "spl", "regret_m")
+
+
+def e1_key(policy):
+    """Key prefix of a Gazebo policy in the E1 records, or None if it has none."""
+    import numpy as np
+
+    if policy == "Greedy map follower":
+        return "follower/None"
+    if policy == "ppo_conf":
+        source = str(np.load(GAZEBO_POLICY, allow_pickle=True)["source"])  # .../conf_..._seed4/best_model.zip
+        return "ppo_conf/" + source.split("_seed")[-1].split("/")[0]
+    return None
+
+
+def add_e1_match(rows):
+    """Set row["matches_e1"] to 1 when the episode's decision metrics equal the E1 record (within 1 mm)."""
+    import numpy as np
+
+    records = np.load(E1_RECORDS)
+    for r in rows:
+        key = e1_key(r["policy"])
+        i = (int(r["house"]) - FIRST_TEST_HOUSE) * EPISODES_PER_TEST_HOUSE + int(r["episode"])
+        if key is None or records["episode/house_seed"][i] != int(r["house"]):
+            r["matches_e1"] = float("nan")
+            continue
+        same = all(abs(float(r[f]) - float(records[f"{key}/{f}"][i])) < 1e-3 for f in COMPARED)
+        same = same and abs(float(r["planned_m"]) - float(records[f"{key}/distance_m"][i])) < 1e-3
+        r["matches_e1"] = int(same)
 
 
 def mean(values):
@@ -37,7 +82,7 @@ def summarize(rows):
                     "regret_m": round(mean(f("regret_m")), 4),
                     "success_first_decision": round(mean(f("success_first_decision")), 4),
                     "planned_m": round(mean(f("planned_m")), 3),
-                    "same_as_2d": round(mean(f("same_as_2d")), 4)})
+                    "matches_e1": round(mean(f("matches_e1")), 4)})
         planned, driven = sum(f("planned_m")), sum(f("driven_m"))
         out.append({"policy": policy, "row": "end_to_end", "houses": houses, "episodes": len(eps),
                     "driven_m": round(mean(f("driven_m")), 3),
@@ -61,6 +106,7 @@ def main():
             rows += list(csv.DictReader(fh))
     if not rows:
         raise SystemExit(f"no house_*.csv in {d}")
+    add_e1_match(rows)
     summary = summarize(rows)
     fields = list(dict.fromkeys(k for r in summary for k in r))
     with open(d / "summary.csv", "w", newline="") as fh:

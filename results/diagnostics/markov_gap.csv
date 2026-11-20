@@ -1,0 +1,5 @@
+rho,third_decision_states,share_disagree,mean_loss_when_disagree_m,episodes,episodes_with_bound_gt0,regret_floor_upper_bound_m,regret_floor_coin_flip_m
+0.2,30000,0.0031,1.341,5000,1,0.0,0.0
+0.4,30000,0.0295,1.685,5000,7,0.0016,0.0008
+0.6,30000,0.081,2.211,5000,115,0.029,0.0145
+0.8,30000,0.111,2.666,5000,403,0.0695,0.0347

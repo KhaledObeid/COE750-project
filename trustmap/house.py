@@ -1,10 +1,9 @@
 """What a house is, as far as the episode and observation code need it.
 
-This holds only what Points 3 and 4 use: the type of each of the 5 rooms and
-the table of planned distances between room viewpoints. The occupancy grid,
-the room geometry and the viewpoints themselves will be added together with
-the house generator (Point 3a), whose parameters are still open (see
-docs/OPEN_QUESTIONS.md).
+This holds only what the episode, observation and search code use: the type
+of each of the 5 rooms and the table of planned distances between room
+viewpoints. The occupancy grid, room geometry, doors and viewpoints live in
+generator.HouseLayout, which builds this House (Point 3a).
 """
 
 from dataclasses import dataclass

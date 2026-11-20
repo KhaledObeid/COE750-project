@@ -28,6 +28,7 @@ class EpisodeMetrics:
     decisions: int
     distance_m: float
     regret_m: float | None = None  # decision regret in meters (8b); None if not computed
+    first_room: int | None = None  # house room searched first (E2 follow rate)
 
 
 def decision_regret(search, solution):
@@ -61,9 +62,5 @@ def episode_metrics(search, solution=None):
         decisions=search.decisions,
         distance_m=search.distance_m,
         regret_m=None if solution is None else decision_regret(search, solution),
+        first_room=search.history[0][2] if search.history else None,
     )
-
-
-def optimum_for(search):
-    """Convenience: the 8a optimum (true r) for the episode being played."""
-    return solve_episode(search.house, search.episode, search.max_decisions)

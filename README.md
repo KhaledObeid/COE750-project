@@ -39,6 +39,7 @@ python -m trustmap.procthor convert          #    100 five-room houses on our gr
 python -m trustmap.procthor evaluate         #    15 main policies + baselines                      -> results/procthor/table.csv
 python -m trustmap.procthor_check           #    conversion check against ProcTHOR's own data     -> results/procthor/conversion_check.csv
 python -m trustmap.report_tables            #    LaTeX tables for the report from the CSVs above  -> report/tables/
+python -m trustmap.markov_gap               #    diagnostic: what the observation hides about the start room -> results/diagnostics/
 ```
 
 What is in the repository and what is regenerated: every run folder under `runs/` (`best_model.zip`, `final_model.zip`, `config.json`, `validation_curve.csv`), the house pools in `data/houses/` (they are small: only room types and distance tables; the grids are rebuilt from the seed), and all results files and figures are committed. Not committed: the training logs `runs/*/train.log` (rerun `train_all`), the Gazebo worlds `gazebo/worlds/` (rerun `gazebo_export`), and the raw overhead frames of the demo (deleted after the videos are built).
@@ -64,7 +65,7 @@ PYTHONPATH=$PWD:$PYTHONPATH /usr/bin/python3 -m trustmap.gazebo_runner --house 2
     --policy gazebo/policies/ppo_conf.npz --policy follower                     # terminal 2 -> results/gazebo/
 ```
 
-The runner plays the same 20 test episodes per house (ρ = 0.4) for both policies, retries a failed Nav2 goal once, and writes both result rows: decision metrics on planned distance, which must equal the 2D results on the same episodes (column `same_as_2d`), and end-to-end metrics on driven distance (`driven_m`, `overhead`, `nav_failures`). `--spin` makes the robot turn a full circle at every viewpoint; the demo camera streams on `/camera/image`.
+The runner plays the same 20 test episodes per house (ρ = 0.4) for both policies, retries a failed Nav2 goal once, and writes both result rows: decision metrics on planned distance, and end-to-end metrics on driven distance (`driven_m`, `overhead`, `nav_failures`). By design ("Cost of a decision") the decision row uses the shared search rules on planned distances, so it re-plays the 2D trust result in Gazebo rather than measuring something new; `gazebo_summary` checks it episode by episode against the stored 2D E1 records (column `matches_e1`), which tests the exported numpy policy and the house rebuilt from its seed against the PyTorch policy on the saved pool house. What Gazebo adds is the end-to-end row: driving overhead, Nav2 failures, and whether the virtual camera at the robot's real pose agrees with the search rule (`camera_agrees`). `--spin` makes the robot turn a full circle at every viewpoint; the demo camera streams on `/camera/image`.
 
 ### Demo videos (DECISIONS "Demo material"; illustration only, not a reported result)
 
@@ -91,7 +92,7 @@ On a machine with ROS 2 sourced, ROS's pytest plugins and Python path can break 
 World and rules (shared by the 2D simulator and Gazebo):
 - `trustmap/cooccurrence.py`: room types, targets, co-occurrence table (Point 3b)
 - `trustmap/house.py`, `trustmap/generator.py`, `trustmap/pool.py`: house data, house generator (rooms, doors, grid, viewpoints, distances, object placement) and the saved pools (Point 3a)
-- `trustmap/grid.py`, `trustmap/planning.py`, `trustmap/camera.py`: occupancy grid, A* and the distance table, virtual camera
+- `trustmap/grid.py`, `trustmap/planning.py`, `trustmap/camera.py`: occupancy grid, A* and the distance table, virtual camera (in 2D the camera only places the object so that "the object is in the chosen room" equals detection; in Gazebo it is evaluated at the robot's real pose)
 - `trustmap/episode.py`: episode generation recipe (Point 3c)
 - `trustmap/observation.py`: observation rows and comparison-variant masks (Point 4)
 - `trustmap/search.py`: room-level search rules: action mask, episode end, reward (Points 5, 6)
@@ -109,6 +110,7 @@ Learning and experiments:
 - `trustmap/h4_check.py`: H4 check, an analysis done after seeing the H4 result (DECISIONS "Two last analyses")
 - `trustmap/procthor.py`, `trustmap/procthor_check.py`: ProcTHOR-10K row (conversion onto our grid, evaluation without training) and its conversion check
 - `trustmap/report_tables.py`: the report's LaTeX tables from the results files (Point 11a)
+- `trustmap/markov_gap.py`: diagnostic of the one known gap in the observation: at the third decision the rows do not show which searched room was the start room, which the belief can depend on (`docs/OPEN_QUESTIONS.md` Q15; `tests/test_markov.py`)
 
 Gazebo:
 - `trustmap/gazebo_export.py`: SDF world, Nav2 map and robot from a generated house

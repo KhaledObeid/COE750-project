@@ -44,7 +44,7 @@ from trustmap.gazebo_export import ROBOT_NAME, WORLD_NAME, target_sdf
 from trustmap.generator import generate_house, place_object
 from trustmap.metrics import episode_metrics
 from trustmap.optimum import solve_episode
-from trustmap.pool import load_pool
+from trustmap.pool import check_rebuilt_house, load_pool
 from trustmap.search import RoomSearch
 
 RHO = 0.4                  # 9e
@@ -184,6 +184,7 @@ class Runner:
 def run(house_seed, policy_specs, count, spin_demo, out_dir):
     layout = generate_house(house_seed)
     house = layout.house
+    check_rebuilt_house(house)  # same house as the 2D results (other Python/numpy under ROS)
     episodes = gazebo_episodes(house_seed, count)
     runner = Runner()
     rows = []

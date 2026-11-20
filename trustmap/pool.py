@@ -67,6 +67,21 @@ def load_pool(name):
     ]
 
 
+def check_rebuilt_house(house, pool="test"):
+    """Raise if a house rebuilt from its seed differs from the saved pool house.
+
+    The Gazebo side rebuilds houses with generate_house(seed) under ROS's
+    Python 3.10 and its numpy, while the pools were saved by the training
+    environment. The generator is deterministic, but this check makes sure the
+    exported world, the Nav2 map and the 2D results describe the same house.
+    """
+    saved = next((h for h in load_pool(pool) if h.seed == house.seed), None)
+    if saved is None:
+        raise ValueError(f"house {house.seed} is not in the {pool} pool")
+    if saved.room_types != house.room_types or not np.allclose(saved.distances, house.distances, rtol=0, atol=1e-6):
+        raise RuntimeError(f"house {house.seed} rebuilt from its seed differs from data/houses/{pool}.npz")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--pools", nargs="+", choices=list(POOL_SEEDS), default=list(POOL_SEEDS))

@@ -294,6 +294,14 @@ def object_candidates(layout, room):
     the viewpoint so the object is not under the robot, and not visible from
     any other room's viewpoint, so detection is certain in the object's room
     and impossible elsewhere, exactly as the optimum assumes.
+
+    Known edge case (Gazebo only; kept as is by DECISIONS "Gazebo results kept
+    as measured", which forbids changing object placement): a cell up to the
+    full 1.5 m from the viewpoint is allowed, while Nav2 may stop up to its
+    0.10 m goal tolerance away from the viewpoint, so an object near the edge
+    can be just out of range at the real pose (test house 200,001 episode 1:
+    1.487 m). A placement radius of 1.5 - 0.1 = 1.4 m would remove this; it
+    does not affect the 2D results, where detection is "object in chosen room".
     """
     full_circle = 2.0 * math.pi  # the robot turns on the spot: a 360-degree look
     own = layout.viewpoint_xy(room)

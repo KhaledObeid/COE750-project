@@ -19,6 +19,13 @@ Bellman optimality equation, with gamma = 1 (6c):
 
   where p_find = belief[k] / sum of belief over rooms not in S.
   Finding the target ends the episode with no further reward.
+
+How it is solved: the searched set only grows, so V(i, S) depends only on
+states with one more searched room. Value iteration (M3-4) therefore needs a
+single sweep if the states are visited from the most searched to the least
+searched (backward induction, as in a finite-horizon problem): every value it
+reads is already final. This gives exactly the values that repeated sweeps
+until convergence would give, in one pass.
 """
 
 import itertools
@@ -55,12 +62,12 @@ def decisions_made(searched_bits):
 class OptimalSolution:
     """Value iteration result for one episode's belief and house."""
 
-    def __init__(self, house, belief, max_decisions, tolerance=1e-12):
+    def __init__(self, house, belief, max_decisions):
         self.house = house
         self.belief = np.asarray(belief, dtype=float)
         self.max_decisions = max_decisions
         self.V = np.zeros((NUM_ROOMS, ALL_SEARCHED + 1))
-        self._value_iteration(tolerance)
+        self._value_iteration()
 
     def _is_terminal(self, searched_bits):
         if decisions_made(searched_bits) >= self.max_decisions:
@@ -91,20 +98,15 @@ class OptimalSolution:
                     q[k] = self.q_value(current, searched_bits, k)
         return q
 
-    def _value_iteration(self, tolerance):
-        # Sweep over all states until no value changes (as in M3). The searched
-        # set only grows, so this converges after a few sweeps.
-        while True:
-            delta = 0.0
+    def _value_iteration(self):
+        # One sweep, most searched sets first (see the module docstring): when
+        # V(current, bits) is computed, every V(k, bits + {k}) it uses is final.
+        for bits in sorted(range(ALL_SEARCHED + 1), key=lambda b: -bin(b).count("1")):
+            if self._is_terminal(bits):
+                continue  # no decision left (V stays 0; the -1 for a miss is in q_value)
             for current in range(NUM_ROOMS):
-                for bits in range(ALL_SEARCHED + 1):
-                    if not bits & (1 << current) or self._is_terminal(bits):
-                        continue  # impossible state, or no decision left
-                    new_value = self.q_values(current, bits).max()
-                    delta = max(delta, abs(new_value - self.V[current, bits]))
-                    self.V[current, bits] = new_value
-            if delta < tolerance:
-                break
+                if bits & (1 << current):  # the robot stands in a searched room
+                    self.V[current, bits] = self.q_values(current, bits).max()
 
     def start_value(self, start_room):
         """Optimal expected return of the episode, V*(start room, {start room})."""
@@ -135,6 +137,11 @@ def solve_episode(house, episode, max_decisions, p_claim_correct=None):
 # probability is a straight line in r (r on the claimed room, (1 - r) times a
 # fixed habit share on the others). So the expected return of each order is a
 # straight line in r, and the optimum is the highest of these lines.
+#
+# Why two forms of the same optimum: value iteration above gives Q-values at
+# one r (needed for regret, 8b); the 24 lines below give the optimum at every r
+# at once, which is what finding the switch point c* needs (9c). The test
+# suite checks that both give the same value (tests/test_optimum.py).
 
 
 def search_orders(start_room, max_decisions):

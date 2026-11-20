@@ -19,11 +19,36 @@ def houses():
     return [random_house(rng) for _ in range(20)]
 
 
+class _CheckerEnv(TrustMapEnv):
+    """Test-only copy for Gymnasium's checker.
+
+    check_env steps with action_space.sample(), which knows nothing about the
+    5a action mask, so about half the time it picked a searched room and the
+    environment (correctly) raised; the test was flaky. In training,
+    MaskablePPO never picks a masked row. Here a masked sample is replaced by
+    the first allowed row, so the checker tests the spaces, reset and step.
+    """
+
+    def step(self, action):
+        mask = self.action_masks()
+        if not mask[int(action)]:
+            action = int(np.flatnonzero(mask)[0])
+        return super().step(action)
+
+
 def test_env_passes_gymnasium_checker(houses):
     from gymnasium.utils.env_checker import check_env
 
-    env = TrustMapEnv(houses, EpisodeConfig(rho=0.4, kappa=1.0))
+    env = _CheckerEnv(houses, EpisodeConfig(rho=0.4, kappa=1.0))
     check_env(env, skip_render_check=True)
+
+
+def test_masked_action_is_refused(houses):
+    env = TrustMapEnv(houses, EpisodeConfig(rho=0.4, kappa=1.0))
+    env.reset(seed=0)
+    start_row = int(np.flatnonzero(~env.action_masks())[0])  # the start room is searched
+    with pytest.raises(ValueError):
+        env.step(start_row)
 
 
 def test_episode_ends_within_cap_and_mask_shrinks(houses):
