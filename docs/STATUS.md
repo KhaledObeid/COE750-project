@@ -2,72 +2,82 @@
 
 Written by Claude Code only. Updated at the end of every coding session.
 
-## Results in two minutes (2026-11-19, updated 12:30)
+## Results in two minutes (2026-11-21, after the Q15–Q21 rerun)
 
-All locked runs are trained (21 policies in `runs/`), every experiment has been run on the 5,000-episode test set (9b), and the Gazebo evaluation (9e) is done. Regret is in meters above the exact value-iteration optimum, as the mean ± 95% t-interval over training seeds. Figures are in `results/figures/` (PNG and PDF).
+All 21 locked runs were retrained with the 5 × 6 observation (Q15) to L = 3M decisions (Q17a), and every 2D experiment was rerun on the 5,000-episode test set (9b). Regret is in meters above the exact value-iteration optimum, as the mean ± 95% t-interval over training seeds. Baselines have no interval because they are fixed rules on the same paired episodes (Q19b). Figures are in `results/figures/` (PNG and PDF) and report tables in `report/tables/`. The v1 results (1M decisions, 5 × 5 observation) are at git tag `v1-1M-results`; the last section below lists what changed.
+
+**Training length (Q17a; `results/pilot/`, figure `pilot_noprior`).** The PPO-NoPrior seed 0 pilot ran to 5M decisions. By the rule (mean of the 10 checks in (L − 500k, L] less than 0.05 m below the mean of the 10 checks before them), 2M is not flat (drop 0.098 m) and 3M is flat (−0.035 m), so L = 3M. A run stops at 3,014,656 decisions (184 rollouts).
+
+**E0 (Q20; exploring starts, 20 configurations, `results/e0/`).** After 50,000 episodes the largest |Q − Q*| over all reachable states is 0.029 ± 0.005 house-widths (worst configuration 0.063). Greedy room agreement is 0.982 over all decision states strictly and 0.991 with the 0.01 tie tolerance. First-room agreement is 0.95: one configuration out of 20 is a near-tie (Q* gap 0.017, just outside the tolerance).
 
 **H1 (PPO-Conf beats ignoring the map and blindly following it): supported.** E1 regret, `e1_regret`:
 
 | ρ | Random | Nearest | Follower | NoPrior | Binary | Conf |
 |---|---|---|---|---|---|---|
-| 0 | 13.68 | 7.59 | 0.00 | 7.15 ± 0.06 | 0.93 ± 0.09 | 0.00 |
-| 0.2 | 11.90 | 5.76 | 0.71 | 5.11 ± 0.04 | 0.50 ± 0.02 | 0.20 ± 0.02 |
-| 0.4 | 9.86 | 3.84 | 2.01 | 3.00 ± 0.03 | 0.56 ± 0.04 | 0.43 ± 0.04 |
-| 0.6 | 8.90 | 2.61 | 3.84 | 1.82 ± 0.10 | 1.22 ± 0.09 | 0.51 ± 0.06 |
-| 0.8 | 8.81 | 2.50 | 6.57 | 1.65 ± 0.05 | 3.00 ± 0.18 | 0.65 ± 0.07 |
+| 0 | 13.68 | 7.59 | 0.00 | 7.18 ± 0.11 | 0.99 ± 0.08 | 0.01 ± 0.00 |
+| 0.2 | 11.90 | 5.76 | 0.71 | 5.07 ± 0.03 | 0.50 ± 0.03 | 0.18 ± 0.00 |
+| 0.4 | 9.86 | 3.84 | 2.01 | 3.00 ± 0.07 | 0.53 ± 0.01 | 0.39 ± 0.01 |
+| 0.6 | 8.90 | 2.61 | 3.84 | 1.70 ± 0.05 | 1.11 ± 0.03 | 0.46 ± 0.02 |
+| 0.8 | 8.81 | 2.50 | 6.57 | 1.50 ± 0.03 | 2.83 ± 0.06 | 0.59 ± 0.02 |
 
-Bayes-nominal is 0 at every ρ (it is the optimum when κ = 1). Conf is below NoPrior at every ρ and below the follower at every ρ > 0 (both are 0 at ρ = 0). The follower crosses NoPrior between ρ = 0.4 and 0.6, and Binary crosses it between 0.6 and 0.8.
+Bayes-nominal is 0 at every ρ (it is the optimum when κ = 1). Conf is below NoPrior at every ρ and below the follower at every ρ > 0. The follower crosses NoPrior between ρ = 0.4 and 0.6, and Binary crosses it between 0.6 and 0.8.
 
-**H2 (trust switches at c*): partly supported.** E2 (`e2_trust`; 25,000 episodes, 1,911 without a c*, median c* 0.46): PPO-Conf follows the claim at a rate of 0.43 when c − c* = −0.075, 0.55 at −0.025, 0.71 at +0.025 and 0.84 at +0.075, reaching about 0.98 by +0.175. The switch is centred on c* but is a smooth ramp about ±0.15 wide rather than the optimum's step. Some distance dependence remains: at −0.025, far claims are followed at 0.67 against 0.42 for near ones. Binary's follow rate is flat against c (about 0.67) but rises with c − c*, because c* itself depends on the house and the target.
+**Checkpoint row (Q17b; `results/e1/final_checkpoint.csv`, `tab_checkpoint`).** At ρ = 0.4, the final checkpoint minus the selected one is −0.01 ± 0.02 (Conf), −0.00 ± 0.02 (Binary) and −0.01 ± 0.10 m (NoPrior). Checkpoint selection does not change the result.
 
-**H3 (calibration mismatch costs regret): mostly supported.** E3 2×2, `e3_calibration` (regret averaged over ρ = 0.2–0.8):
+**H2 (trust switches at c*): partly supported.** E2 (`e2_trust`; 25,000 episodes, 1,911 without a c*, median c* 0.46): PPO-Conf follows the claim at a rate of 0.41 when c − c* = −0.075, 0.53 at −0.025, 0.70 at +0.025 and 0.81 at +0.075, reaching 0.97 by +0.175. The switch is centred on c* but is a smooth ramp about ±0.15 wide rather than the optimum's step. Some distance dependence remains: at −0.025, far claims are followed at 0.64 against 0.41 for near ones. Binary's follow rate is flat at about 0.62 against c and shows no clear trend against c − c* (0.53–0.63).
+
+**H3 (calibration mismatch costs regret): supported, with the same caveats as v1.** E3 2×2, `e3_calibration` (regret averaged over ρ = 0.2–0.8):
 
 | | test κ = 1 | test κ = 3 |
 |---|---|---|
-| train κ = 1 | 0.45 | 0.78 |
-| train κ = 3 | 0.61 | 0.53 |
+| PPO-Conf, train κ = 1 | 0.41 | 0.75 |
+| PPO-Conf, train κ = 3 | 0.56 | 0.50 |
+| Bayes-calibrated, κ̂ = 1.01 | 0 | 0.66 |
+| Bayes-calibrated, κ̂ = 3.02 | 0.34 | 0 |
 | Bayes-nominal | 0 | 0.67 |
 
-Both mismatched cells are worse than the matching cells. The caveats: train κ = 3 tested at κ = 1 is only worse at ρ ≥ 0.6 (at ρ = 0.8 it is 1.14 against 0.65), and at test κ = 3 Bayes-nominal beats both PPO policies for ρ ≤ 0.4 (0.13 and 0.31 against 0.22 and 0.47 for train κ = 3); at ρ ≥ 0.6 the train κ = 3 policy is better (0.54 and 0.88 against 0.96 and 1.27).
+Both mismatched PPO cells are worse than the matching cells. Train κ = 3 tested at κ = 1 is clearly worse only at ρ ≥ 0.6 (1.03 against 0.59 at ρ = 0.8); at ρ ≤ 0.4 the difference is 0.03–0.04 m with overlapping intervals. At test κ = 3, Bayes-nominal still beats both PPO policies for ρ ≤ 0.4 (0.13 and 0.31 against 0.22 and 0.45 for train κ = 3); at ρ ≥ 0.6 the train κ = 3 policy is better (0.53 and 0.81 against 0.96 and 1.27). Bayes-calibrated (Q16, `results/e3/kappa_fit.csv`: κ̂ = 1.006 and 3.018 from 19,926 and 19,758 usable episodes, fit seed 400,000) absorbs the miscalibration exactly when the fit κ matches the test κ, and a calibration change breaks it as it breaks PPO. That is the reworded C3.
 
-**H4 (the map helps more for weak-habit targets): mostly not supported.** The NoPrior − Conf gap (`h4_habit_gap`), weak against strong habit: ρ 0: 7.45 ± 0.07 vs 6.83 ± 0.07; 0.2: 4.97 ± 0.06 vs 4.85 ± 0.10; 0.4: 2.40 ± 0.05 vs 2.74 ± 0.07; 0.6: 1.08 ± 0.10 vs 1.54 ± 0.08; 0.8: 0.72 ± 0.09 vs 1.29 ± 0.10. The predicted direction holds only at ρ ≤ 0.2 and is reversed at ρ ≥ 0.4. The H4 check below tests one explanation for this.
+**H4 (the map helps more for weak-habit targets; locked, reported as the numbers show): not supported at ρ ≥ 0.4.** The NoPrior − Conf gap (`h4_habit_gap`), weak against strong habit: ρ 0: 7.49 ± 0.21 vs 6.85 ± 0.08; 0.2: 5.06 ± 0.05 vs 4.70 ± 0.03; 0.4: 2.50 ± 0.07 vs 2.71 ± 0.07; 0.6: 0.99 ± 0.05 vs 1.49 ± 0.11; 0.8: 0.59 ± 0.06 vs 1.24 ± 0.04. The predicted direction holds only at ρ ≤ 0.2 and is reversed at ρ ≥ 0.4.
 
-**H4 check (post hoc, done after seeing H4; `results/e1/h4_check.csv`, `h4_check`).** The explanation "a low-confidence claim on the habit room tells PPO-Conf *probably not here*" is mostly not supported. At ρ = 0.4–0.6, among claims on the habit room, the gap is smaller or equal for strong-habit targets: 0.47 ± 0.10 vs 1.58 ± 0.14 m at ρ = 0.4, and 0.77 vs 0.77 at 0.6. The reversal comes from claims on another room. There the gap is larger for strong-habit targets (4.42 ± 0.12 vs 3.97 ± 0.20 at ρ = 0.4), and such claims make up 57–58% of strong-habit episodes against 33–34% of weak-habit ones. Only at ρ = 0.8 does the proposed mechanism appear: on habit-room claims the gap is 2.07 ± 0.20 vs 0.84 ± 0.12.
+**H4 check (post hoc, done after seeing H4; `results/e1/h4_check.csv`, `h4_check`).** Strong against weak habit, gap in meters:
 
-**ProcTHOR-10K row (no training; `results/procthor/table.csv`, `procthor_regret`, houses in `results/procthor/houses.png`).** 100 five-room ProcTHOR houses (99 from the test split, 1 from validation) were converted onto our grid with ProcTHOR's own walls and doors, and none was skipped. The conclusions transfer. PPO-Conf's regret is 0.01, 0.32 ± 0.03, 0.52 ± 0.07, 0.61 ± 0.03 and 0.80 ± 0.08 m (ρ = 0 … 0.8), slightly above our houses (0.43 at ρ = 0.4). PPO-NoPrior is at 7.20, 5.01, 3.15, 2.08 and 2.01 m. As in E1, the follower crosses NoPrior between ρ = 0.4 and 0.6, and Binary crosses it between 0.6 and 0.8. Conversion check (`results/procthor/conversion_check.csv`, dataset revision in `dataset_revision.txt`): it found that door cuts at a corner also cleared one cell of the crossing wall; after the fix, all 100 houses pass. All 402 openings match a door or open connection in ProcTHOR's data within one cell, no listed wall is missing, and every object cell is in its own room; the rerun changed regrets by less than 0.01 m. The roughly 2 m openings in test houses 53 and 56 are ProcTHOR's own `Doorway_Double` doorways (1.99 m holes listed in the data).
+| ρ | claim on habit room | claim elsewhere |
+|---|---|---|
+| 0.4 | 0.45 ± 0.05 vs 1.42 ± 0.06 | 4.37 ± 0.10 vs 4.61 ± 0.18 |
+| 0.6 | 0.59 ± 0.09 vs 0.53 ± 0.05 | 2.17 ± 0.14 vs 1.96 ± 0.08 |
+| 0.8 | 1.86 ± 0.07 vs 0.63 ± 0.09 | 0.74 ± 0.05 vs 0.50 ± 0.06 |
 
-**λ row (evaluation only, Q10a).** The conclusions hold at λ = 0 and λ = 1. PPO-Conf: 0.00, 0.21, 0.45, 0.52, 0.66 at λ = 0 and 0.00, 0.20, 0.40, 0.50, 0.61 at λ = 1 (ρ = 0 … 0.8). NoPrior: 5.56, 3.74, 2.24, 1.51, 1.83 and 8.70, 6.31, 3.71, 2.12, 1.45. In both, the follower crosses NoPrior between ρ = 0.4 and 0.6 and Binary between 0.6 and 0.8.
+At ρ = 0.4 the gap is smaller for strong-habit targets within both claim types, so the overall reversal there comes from the mix: 58% of strong-habit episodes have a claim on another room (large gap), against 34% of weak-habit ones. At ρ = 0.6 the two are close within both types. Only at ρ = 0.8 does the proposed mechanism ("a low-confidence claim on the habit room tells PPO-Conf *probably not here*") show clearly, at 1.86 against 0.63 on habit-room claims.
 
-**Uniform placement row (PPO-Conf only, Q10b).** 0.01, 0.19 ± 0.01, 0.36 ± 0.03, 0.34 ± 0.01, 0.53 ± 0.06. The follower crosses Nearest between ρ = 0.4 and 0.6.
+**ProcTHOR-10K row (no training; 100 houses reconverted with the 1.4 m placement radius, Q18c; same houses, none skipped; conversion check passes on all 100, with 402 openings and 0 failures).** PPO-Conf: 0.02, 0.28, 0.48, 0.58 and 0.74 m (ρ = 0 … 0.8). NoPrior: 7.16, 4.99, 3.13, 2.00 and 1.92 m. As in E1, the follower crosses NoPrior between ρ = 0.4 and 0.6, and Binary between 0.6 and 0.8.
 
-**Gazebo (9e; houses 200,000 and 200,001, ρ = 0.4, 40 episodes per policy, `results/gazebo/summary.csv`).**
+**λ row (evaluation only).** PPO-Conf: 0.01, 0.19, 0.40, 0.46 and 0.60 at λ = 0; 0.01, 0.18, 0.37, 0.45 and 0.57 at λ = 1. Both crossovers are unchanged in both rows.
 
-| | success | SPL | regret (m) | planned (m) | same as 2D | driven (m) | overhead | nav failure / goal | end-to-end success | camera agrees |
-|---|---|---|---|---|---|---|---|---|---|---|
-| PPO-Conf | 0.95 | 0.745 | 0.40 | 11.90 | 1.0 | 11.94 | +0.4% | 0.013 (1 episode) | 0.90 | 0.975 |
-| Follower | 0.70 | 0.576 | 2.91 | 12.58 | 1.0 | 12.76 | +1.4% | 0.013 (1 episode) | 0.65 | 0.975 |
+**Uniform placement row (PPO-Conf, 3 seeds).** 0.01, 0.19, 0.36, 0.36 and 0.53. The follower crosses Nearest between ρ = 0.4 and 0.6.
 
-Every Gazebo decision equals the 2D decision. The two end-to-end losses per policy are 200,000 episode 15 (Nav2 failed the same goal twice and the robot was teleported) and 200,001 episode 1 (the object is 1.487 m from the viewpoint, at the edge of the 1.5 m camera range, and the robot stopped at a pose from which it cannot be seen).
+**Gazebo (9e, Q18b): pending, to be run by Khaled.** Run `gazebo/run_evaluation.sh` (about 4–5 hours, unattended). It covers houses 200,000 and 200,001 at ρ = 0.4, 50 episodes per house: E1 episodes 1–25 plus 25 extras with seed 250,000 (Q22). That gives 100 episodes per policy for the retrained PPO-Conf (`gazebo/policies/ppo_conf.npz`, median-validation seed 3) and the follower. At the end, the script writes `results/gazebo/summary.csv` with raw counts and Wilson 95% intervals, and regenerates `report/tables/tab_gazebo.tex`, which is a placeholder until then. The 2D reference for the episode-by-episode check is already in `results/gazebo/reference_2d.csv`, and its first 25 episodes per house match the E1 records. The v1 Gazebo rows are at the tag only.
 
-**Demo set (DECISIONS "Demo material").** 10 hand-picked PPO-Conf episodes in Gazebo, chosen by a stated rule (`results/demo/README.md`): 8 successes and 2 failures at ρ = 0.4, 8 different targets (laptop, alarm clock, remote control, book, mug, towel, cell phone, keys), houses 200,000–200,003 (2 or 4 per house). Each has an MP4 with the overhead view and the synchronised side panel, an `episode.json`, and for every success a still from the robot camera after turning to the object. Plus `results/demo/demo_2d.gif` and `demo_2d_follower.gif` (2D backup). They are not part of the result rows.
+**Demo set.** Being re-recorded with the retrained PPO-Conf by the same rule. The selection is 8 successes and 2 failures at ρ = 0.4: 200,000 episodes 0, 1, 11 and 18; 200,001 episodes 1 and 2; 200,002 episodes 1 and 2; 200,003 episodes 1 and 12. The 2D GIF episode is 200,000 episode 16 (Q23 rule).
 
-**Surprising or broken.** (1) H4 is reversed at ρ ≥ 0.4. (2) Bayes-nominal beats PPO under κ = 3 at low ρ. (3) The camera range-edge miss in 200,001 episode 1: the robot stopped within the 10 cm goal tolerance, at a pose from which the object was just beyond the 1.5 m camera range. Per DECISIONS ("Gazebo results kept as measured"), the numbers stay as measured and the report gives it one caption line only. In the demo, 200,001 episode 1 is therefore a decision success whose camera did not report the object. (4) Two concurrent video builds collided once and truncated the 200,000 episode 1 video; that episode was re-recorded and rebuilt. Nothing else is broken.
+**What changed against `v1-1M-results`.** No hypothesis changed direction. (1) H1: every crossover is in the same interval in E1, both λ rows, the uniform row and ProcTHOR. Conf's regret is 0.02–0.06 m lower at ρ > 0, and the intervals are about half as wide. (2) H2: same ramp. Binary's follow rate no longer rises with c − c*. (3) H3: same 2×2 pattern. The train-κ = 3 policy at test κ = 1 is now nominally worse at every ρ, not only at ρ ≥ 0.6, but at ρ ≤ 0.4 the difference is inside the intervals. Bayes-nominal still wins at test κ = 3 for ρ ≤ 0.4. Bayes-calibrated is new. (4) H4: same reversal at ρ ≥ 0.4. The H4 check changed at ρ = 0.4. In v1 the gap on claims elsewhere was larger for strong habit (4.42 vs 3.97), and the reversal was attributed to those claims; now it is slightly smaller (4.37 vs 4.61), so the ρ = 0.4 reversal is a composition effect. At ρ = 0.6 habit-room claims moved from equal (0.77 vs 0.77) to 0.59 vs 0.53. The ρ = 0.8 mechanism is unchanged.
+
+**Surprising or broken.** (1) H4 is reversed at ρ ≥ 0.4. (2) Bayes-nominal beats PPO under κ = 3 at low ρ. Nothing is broken.
 
 ## Code state
 
-All eleven points are locked and implemented in `trustmap/` (house generator, episodes, observations, search rules, optimum and c*, metrics, baselines, Q-learning check, env and PPO training, E0–E3, Gazebo export/runner/summary, policy export, demo selection/recording/video, 2D animation). 66 pytest tests pass (`.venv`, Python 3.14). Committed: all CSVs and figures in `results/`, each run's best/final model, config and validation curve, the house pools, the Gazebo logs and the demo material. Q10–Q14 are resolved; OPEN_QUESTIONS has no open items.
+All eleven points and Q15–Q21 are implemented. Q15: start-room flag, 30 numbers, never masked. Q16: `trustmap/calibration.py` and `BayesCalibrated`. Q17a: `trustmap/pilot.py`, L in `train.py`. Q17b: the E1 final-checkpoint condition. Q18b: Gazebo 50 per house, `gazebo_reference.py`, Wilson intervals, `gazebo/run_evaluation.sh`. Q18c: 1.4 m placement radius. Q20: exploring starts. Q18a/Q21 wording: README and `report/main.tex`. 84 pytest tests pass (`.venv`); the Markov third-decision test now passes as a normal test. Committed: the 21 runs (best/final model, config, validation curve), all 2D results, figures and tables, the Gazebo policy export and 2D reference.
 
-Done this session: the H4 check (`trustmap/h4_check.py`) and the ProcTHOR-10K row (`trustmap/procthor.py`; needs `pip install prior==1.0.3`). Report support (11a): `python -m trustmap.report_tables` writes the E1, extra-row (λ, uniform, ProcTHOR), E3 and Gazebo tables to `report/tables/` from the CSVs, and `report/main.tex` inputs them next to the figures, including the H4 check figure labelled as done after seeing the result. The Gazebo table carries the caption line fixed in DECISIONS. Captions and prose are left as TODO for Khaled. The report is checked for balanced braces and environments but not compiled, because LaTeX is not installed here (no sudo); compile it on Overleaf. Not done: E4 (stretch), the report text and the slides.
+OPEN_QUESTIONS: Q22 (Gazebo episodes 26–50, decided by Khaled as A) and Q23 (GIF rule, provisional A) need to be recorded in DECISIONS by the RL chat.
 
 ## Next coding step
 
-None is required for the locked plan. Next is writing (Khaled): compile `report/` on Overleaf (upload `report/` and `results/figures/`) and check the tables; then fill `report/` from the numbers above, check `report/refs.bib`, and make the slides (the demo MP4s and stills are ready for them). Optional: E4.
+Khaled: start `gazebo/run_evaluation.sh` overnight. Then commit `results/gazebo/` and `report/tables/tab_gazebo.tex`, and fill the Gazebo paragraph above. After that comes writing: captions and prose in `report/main.tex` (the TODO lines carry the sentences fixed by Q16–Q21), and the slides.
 
 ## Log
 
 - 2026-11-17: repository set up; Points 3b, 3c, 4, 5, 6, exact optimum and metrics implemented.
-- 2026-11-18: shared geometry; Points 7–8 (env, training, regret, baselines, E0 test); house generator and pools; Q7–Q9 added.
-- 2026-11-19: Points 9–11: c*, E0–E3, all locked runs trained, Gazebo tested, README/report skeleton; Q10–Q12 added, then resolved; λ row and uniform row; Gazebo evaluation 9e; demo material; results summary.
-- 2026-11-19 (afternoon): H4 check (post hoc); ProcTHOR-10K row (100 houses, no skips); Q13–Q14 logged provisionally.
-- 2026-11-19 (afternoon): Q13–Q14 resolved; ProcTHOR conversion check (corner-door fix, all 100 houses pass, row rerun; dataset revision pinned).
-- 2026-11-19 (evening): report tables generated from results (`report_tables.py`) and wired into `report/main.tex`; README links demo videos and credits ProcTHOR-10K.
+- 2026-11-18: shared geometry; Points 7–8; house generator and pools; Q7–Q9.
+- 2026-11-19: Points 9–11, all locked runs (v1, 1M), Gazebo 9e, demo, H4 check, ProcTHOR row, report tables; Q10–Q14 resolved.
+- 2026-11-20: critique changes committed and tagged `v1-1M-results`; Q15–Q21 implemented with tests; pilot gives L = 3M; Q22 decided, Q23 provisional; ProcTHOR reconverted at 1.4 m.
+- 2026-11-21: 21 runs retrained to 3M; every 2D evaluation, figure and table rerun; Gazebo run prepared; demo re-recorded.

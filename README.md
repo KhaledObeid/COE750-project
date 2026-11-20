@@ -4,7 +4,7 @@ COE750 reinforcement learning course project (LAU, Fall 2026), Khaled Obeid. A r
 
 Every design decision and its reason is in `docs/DECISIONS.md`; current progress is in `docs/STATUS.md`.
 
-Evidence of agent behavior: 10 hand-picked Gazebo episodes of PPO-Conf with an overhead video and a side panel (what the robot is told, what is hidden from it, each decision against the optimum), for example [a success after a wrong low-confidence claim](results/demo/200000_1/video.mp4) and [a failure](results/demo/200000_20/video.mp4); the full list is in [results/demo/README.md](results/demo/README.md). 2D animation: [results/demo/demo_2d.gif](results/demo/demo_2d.gif). These are illustrations, not reported results.
+Evidence of agent behavior: 10 hand-picked Gazebo episodes of PPO-Conf with an overhead video and a side panel (what the robot is told, what is hidden from it, each decision against the optimum), for example [a success after a wrong low-confidence claim](results/demo/200000_1/video.mp4) and [a failure](results/demo/200000_11/video.mp4); the full list is in [results/demo/README.md](results/demo/README.md). 2D animation: [results/demo/demo_2d.gif](results/demo/demo_2d.gif). These are illustrations, not reported results.
 
 ## Install
 
@@ -47,7 +47,7 @@ python -m trustmap.markov_gap               #    diagnostic of the v1 observatio
 
 What is in the repository and what is regenerated: every run folder under `runs/` (`best_model.zip`, `final_model.zip`, `config.json`, `validation_curve.csv`), the house pools in `data/houses/` (they are small: only room types and distance tables; the grids are rebuilt from the seed), and all results files and figures are committed. Not committed: the training logs `runs/*/train.log` (rerun `train_all`), the Gazebo worlds `gazebo/worlds/` (rerun `gazebo_export`), and the raw overhead frames of the demo (deleted after the videos are built).
 
-One training run (3,000,000 decisions, chosen by the pilot) takes about 30 minutes alone, or about 70 minutes when 7 runs share 8 cores. A single run: `python -m trustmap.train --variant conf --seed 0` (variants `conf`, `binary`, `noprior`; options `--kappa`, `--placement uniform`). Each run folder under `runs/` holds `config.json`, the learning curve `validation_curve.csv` and `best_model.zip`, the checkpoint with the lowest validation regret, which is the one evaluated. A quick check of one policy against the baselines on 200 episodes per ρ: `python -m trustmap.evaluate --model runs/conf_kappa1_lam0.5_table_seed0/best_model.zip --variant conf`.
+One training run (3,000,000 decisions, chosen by the pilot) takes about 30 minutes alone, or about 80 minutes when 7 runs share 8 cores. A single run: `python -m trustmap.train --variant conf --seed 0` (variants `conf`, `binary`, `noprior`; options `--kappa`, `--placement uniform`). Each run folder under `runs/` holds `config.json`, the learning curve `validation_curve.csv` and `best_model.zip`, the checkpoint with the lowest validation regret, which is the one evaluated. A quick check of one policy against the baselines on 200 episodes per ρ: `python -m trustmap.evaluate --model runs/conf_kappa1_lam0.5_table_seed0/best_model.zip --variant conf`.
 
 ### Gazebo test (E-Gazebo, Point 9e): the same decisions executed by a real navigation stack
 
@@ -81,7 +81,7 @@ python -m trustmap.demo_select                                   # pick about 10
 gazebo/run_house.sh 200000 results/demo/logs --module trustmap.gazebo_demo -- --selection results/demo/selection.json
 #   ... the same for 200001, 200002, 200003
 python -m trustmap.demo_video                                    # overhead video + side panel -> results/demo/<house>_<episode>/video.mp4
-python -m trustmap.animate_episode --house 200000 --episode 8 --policy gazebo/policies/ppo_conf.npz --out results/demo/demo_2d.gif
+python -m trustmap.animate_episode --house 200000 --episode 16 --policy gazebo/policies/ppo_conf.npz --out results/demo/demo_2d.gif
 ```
 
 `results/demo/README.md` lists the selected episodes, the selection rule and what each video shows.
