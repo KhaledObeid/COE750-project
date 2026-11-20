@@ -161,7 +161,13 @@ def proportion(r, key):
 
 
 def table_gazebo():
-    rows = read(RES / "gazebo" / "summary.csv")
+    path = RES / "gazebo" / "summary.csv"
+    if not path.exists():  # the Gazebo run (gazebo/run_evaluation.sh) has not been done yet
+        write("tab_gazebo.tex", "% Gazebo results pending: run gazebo/run_evaluation.sh, then this script.\n"
+              r"\begin{table}[t]\centering\caption{Gazebo evaluation: pending.}\label{tab:gazebo}\end{table}" "\n",
+              "results/gazebo/summary.csv (missing)")
+        return
+    rows = read(path)
     by = {(r["policy"], r["row"]): r for r in rows}
     policies = (("ppo_conf", "PPO-Conf"), ("Greedy map follower", "Greedy map follower"))
     episodes = by[(policies[0][0], "decision")]["episodes"]
