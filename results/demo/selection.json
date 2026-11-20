@@ -1,7 +1,7 @@
 {
   "rule": "successes: houses in order; in each house, the first 2 successful episodes\n             (by episode index) whose target is not already selected; if a\n             house has no such episode left, the first successes with any target;\n  failures:  the first 2 failed episodes in scan order (house order, then\n             episode index) at rho = 0.4; if fewer than 2 exist there, the scan is\n             repeated at rho = 0.6 and then 0.8, and those episodes are labelled\n             with their rho.\nThat gives about 10 episodes: 8 successes covering every target, 2 failures.",
   "candidates_at_rho_0.4": 100,
-  "failures_at_rho_0.4": 8,
+  "failures_at_rho_0.4": 11,
   "episodes": [
     {
       "house": 200000,
@@ -33,9 +33,9 @@
       "rho": 0.4,
       "target": "remote_control",
       "success": true,
-      "decisions": 2,
-      "regret_m": 0.182,
-      "planned_m": 15.34,
+      "decisions": 1,
+      "regret_m": 0.0,
+      "planned_m": 11.62,
       "c": 0.751,
       "claim_correct": true
     },
@@ -69,9 +69,9 @@
       "rho": 0.4,
       "target": "towel",
       "success": true,
-      "decisions": 3,
-      "regret_m": 2.799,
-      "planned_m": 22.61,
+      "decisions": 2,
+      "regret_m": 0.0,
+      "planned_m": 11.23,
       "c": 0.551,
       "claim_correct": false
     },
@@ -113,15 +113,23 @@
     },
     {
       "house": 200000,
-      "episode": 20,
+      "episode": 18,
       "rho": 0.4,
       "target": "alarm_clock",
       "success": false,
       "decisions": 3,
-      "regret_m": 1.779,
-      "planned_m": 15.58,
-      "c": 0.526,
+      "regret_m": 4.349,
+      "planned_m": 23.36,
+      "c": 0.509,
       "claim_correct": false
     }
-  ]
+  ],
+  "gif_episode": {
+    "house": 200000,
+    "episode": 16,
+    "rho": 0.4,
+    "ppo_conf_planned_m": 5.91,
+    "follower_planned_m": 18.08,
+    "target": "book"
+  }
 }
