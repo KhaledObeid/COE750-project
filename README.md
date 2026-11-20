@@ -1,6 +1,6 @@
 # Should the Robot Trust Its Map?
 
-COE750 reinforcement learning course project (LAU, Fall 2026), Khaled Obeid. A robot searches a five-room house for a target object. A semantic prior map claims one room with a confidence c; the map is wrong a controlled fraction of the time (corruption ρ) and its confidence may be miscalibrated (κ). We test whether a PPO policy learns the right amount of trust in the map, measured against an exact value-iteration optimum. Training runs in our own 2D floor-plan simulator; the frozen policy is tested in Gazebo Fortress with Nav2.
+COE750 reinforcement learning course project (LAU, Fall 2026), Khaled Obeid. A robot searches a five-room house for a target object. A semantic prior map claims one room with a confidence c; the map is wrong a controlled fraction of the time (corruption ρ) and its confidence may be miscalibrated (κ). We test whether a PPO policy learns the right amount of trust in the map, measured against an exact value-iteration optimum. Training and every reported trust result run in our own 2D floor-plan simulator. Gazebo Fortress with Nav2 then executes the same decisions with a real navigation stack, to check that they can be carried out physically; this is not policy transfer or sim-to-real, since the decisions are identical by design and what Gazebo adds is the end-to-end driving row.
 
 Every design decision and its reason is in `docs/DECISIONS.md`; current progress is in `docs/STATUS.md`.
 
@@ -27,11 +27,14 @@ Each command writes its results files under `results/` and redraws its figures i
 ```bash
 python -m trustmap.pool                      # 1. house pools: 5,000 train / 200 validation / 200 test (about 10 min on 8 cores)
 python -m trustmap.plot_house 0 1 2 3        #    look at houses (seed 0 is the development house)
-python -m trustmap.train_all --workers 7     # 2. all reported policies: 15 main runs + 3 at kappa 3 + 3 uniform-placement runs
-python -m trustmap.e0                        # 3. E0: tabular Q-learning reaches the optimum      -> results/e0/
-python -m trustmap.e1                        # 4. E1 + H1/H4: main comparison across rho          -> results/e1/
+python -m trustmap.train --variant noprior --seed 0 --total-decisions 5000000 --out runs_pilot
+python -m trustmap.pilot                     #    training-length pilot (Q17a): L = 3M by the rule -> results/pilot/
+python -m trustmap.train_all --workers 7     # 2. all reported policies at L: 15 main runs + 3 at kappa 3 + 3 uniform-placement runs
+python -m trustmap.e0                        # 3. E0: tabular Q-learning (exploring starts) reaches the optimum -> results/e0/
+python -m trustmap.e1                        # 4. E1 + H1/H4: main comparison across rho, uniform row,
+                                             #    final-checkpoint row at rho = 0.4 (Q17b)          -> results/e1/
 python -m trustmap.e2                        # 5. E2 + H2: follow rate against each episode's c*  -> results/e2/
-python -m trustmap.e3                        # 6. E3 + H3: calibration 2 x 2                       -> results/e3/
+python -m trustmap.e3                        # 6. E3 + H3: calibration 2 x 2 with Bayes-calibrated (fits kappa_hat first) -> results/e3/
 python -m trustmap.e1 --condition lam0 lam1  #    lambda sensitivity row (evaluation only, Q10)    -> results/e1/table.csv
 python -m trustmap.h4_check                  #    H4 check (post hoc): gap by habit x claimed room  -> results/e1/h4_check.csv
 pip install prior==1.0.3                     #    ProcTHOR-10K row (no training; needs internet once to fetch the dataset):
@@ -39,22 +42,26 @@ python -m trustmap.procthor convert          #    100 five-room houses on our gr
 python -m trustmap.procthor evaluate         #    15 main policies + baselines                      -> results/procthor/table.csv
 python -m trustmap.procthor_check           #    conversion check against ProcTHOR's own data     -> results/procthor/conversion_check.csv
 python -m trustmap.report_tables            #    LaTeX tables for the report from the CSVs above  -> report/tables/
-python -m trustmap.markov_gap               #    diagnostic: what the observation hides about the start room -> results/diagnostics/
+python -m trustmap.markov_gap               #    diagnostic of the v1 observation (before the start-room flag, Q15) -> results/diagnostics/
 ```
 
 What is in the repository and what is regenerated: every run folder under `runs/` (`best_model.zip`, `final_model.zip`, `config.json`, `validation_curve.csv`), the house pools in `data/houses/` (they are small: only room types and distance tables; the grids are rebuilt from the seed), and all results files and figures are committed. Not committed: the training logs `runs/*/train.log` (rerun `train_all`), the Gazebo worlds `gazebo/worlds/` (rerun `gazebo_export`), and the raw overhead frames of the demo (deleted after the videos are built).
 
-One training run takes about 10 minutes alone, or about 30 minutes when 7 runs share 8 cores. A single run: `python -m trustmap.train --variant conf --seed 0` (variants `conf`, `binary`, `noprior`; options `--kappa`, `--placement uniform`). Each run folder under `runs/` holds `config.json`, the learning curve `validation_curve.csv` and `best_model.zip`, the checkpoint with the lowest validation regret, which is the one evaluated. A quick check of one policy against the baselines on 200 episodes per ρ: `python -m trustmap.evaluate --model runs/conf_kappa1_lam0.5_table_seed0/best_model.zip --variant conf`.
+One training run (3,000,000 decisions, chosen by the pilot) takes about 30 minutes alone, or about 70 minutes when 7 runs share 8 cores. A single run: `python -m trustmap.train --variant conf --seed 0` (variants `conf`, `binary`, `noprior`; options `--kappa`, `--placement uniform`). Each run folder under `runs/` holds `config.json`, the learning curve `validation_curve.csv` and `best_model.zip`, the checkpoint with the lowest validation regret, which is the one evaluated. A quick check of one policy against the baselines on 200 episodes per ρ: `python -m trustmap.evaluate --model runs/conf_kappa1_lam0.5_table_seed0/best_model.zip --variant conf`.
 
-### Gazebo test (E-Gazebo, Point 9e)
+### Gazebo test (E-Gazebo, Point 9e): the same decisions executed by a real navigation stack
 
 ```bash
+# preparation, in the training environment (minutes)
 python -m trustmap.gazebo_export 200000 200001 200002 200003                     # worlds, Nav2 maps, robot, overhead demo camera
 python -m trustmap.policy_export --median conf --out gazebo/policies/ppo_conf.npz  # PPO-Conf seed with the median validation regret
+python -m trustmap.gazebo_reference                                              # 2D reference of all 200 Gazebo episodes
 
-# unattended, one house at a time: launches Gazebo + bridge + Nav2 headless, waits for Nav2, runs, shuts everything down
+# the whole evaluation, unattended (about 4-5 hours): 50 episodes x 2 houses x 2 policies, summary, report tables
+gazebo/run_evaluation.sh
+
+# one house at a time instead: launches Gazebo + bridge + Nav2 headless, waits for Nav2, runs, shuts everything down
 gazebo/run_house.sh 200000 results/gazebo -- --policy gazebo/policies/ppo_conf.npz --policy follower
-gazebo/run_house.sh 200001 results/gazebo -- --policy gazebo/policies/ppo_conf.npz --policy follower
 python -m trustmap.gazebo_summary                                                # both result rows -> results/gazebo/summary.csv
 
 # or by hand, in two terminals:
@@ -65,7 +72,7 @@ PYTHONPATH=$PWD:$PYTHONPATH /usr/bin/python3 -m trustmap.gazebo_runner --house 2
     --policy gazebo/policies/ppo_conf.npz --policy follower                     # terminal 2 -> results/gazebo/
 ```
 
-The runner plays the same 20 test episodes per house (ρ = 0.4) for both policies, retries a failed Nav2 goal once, and writes both result rows: decision metrics on planned distance, and end-to-end metrics on driven distance (`driven_m`, `overhead`, `nav_failures`). By design ("Cost of a decision") the decision row uses the shared search rules on planned distances, so it re-plays the 2D trust result in Gazebo rather than measuring something new; `gazebo_summary` checks it episode by episode against the stored 2D E1 records (column `matches_e1`), which tests the exported numpy policy and the house rebuilt from its seed against the PyTorch policy on the saved pool house. What Gazebo adds is the end-to-end row: driving overhead, Nav2 failures, and whether the virtual camera at the robot's real pose agrees with the search rule (`camera_agrees`). `--spin` makes the robot turn a full circle at every viewpoint; the demo camera streams on `/camera/image`.
+The runner plays the same 50 episodes per house (ρ = 0.4) for both policies, 100 per policy: episodes 1–25 of a house are its E1 test episodes, episodes 26–50 are drawn by the same recipe with the separate seed 250,000 (Q22). It retries a failed Nav2 goal once and writes both result rows: decision metrics on planned distance, and end-to-end metrics on driven distance (`driven_m`, `overhead`, `nav_failures`). By design ("Cost of a decision") the decision row uses the shared search rules on planned distances, so it re-plays the 2D trust result in Gazebo rather than measuring something new; `gazebo_summary` checks it episode by episode against the 2D reference (column `matches_2d`; the reference itself equals the E1 records on episodes 1–25), which tests the exported numpy policy and the house rebuilt from its seed against the PyTorch policy on the saved pool house. What Gazebo adds is the end-to-end row: driving overhead, Nav2 failures, and whether the virtual camera at the robot's real pose agrees with the search rule (`camera_agrees`). Every proportion is reported with its raw count and a Wilson 95% interval, which covers episode-to-episode chance only (one policy seed runs in Gazebo). The object is placed within 1.4 m of its room's viewpoint while the camera sees 1.5 m, so a robot stopped anywhere within Nav2's 0.10 m goal tolerance still sees it (Q18c). `--spin` makes the robot turn a full circle at every viewpoint; the demo camera streams on `/camera/image`.
 
 ### Demo videos (DECISIONS "Demo material"; illustration only, not a reported result)
 
@@ -94,32 +101,40 @@ World and rules (shared by the 2D simulator and Gazebo):
 - `trustmap/house.py`, `trustmap/generator.py`, `trustmap/pool.py`: house data, house generator (rooms, doors, grid, viewpoints, distances, object placement) and the saved pools (Point 3a)
 - `trustmap/grid.py`, `trustmap/planning.py`, `trustmap/camera.py`: occupancy grid, A* and the distance table, virtual camera (in 2D the camera only places the object so that "the object is in the chosen room" equals detection; in Gazebo it is evaluated at the robot's real pose)
 - `trustmap/episode.py`: episode generation recipe (Point 3c)
-- `trustmap/observation.py`: observation rows and comparison-variant masks (Point 4)
+- `trustmap/observation.py`: observation rows (5 shuffled rows × 6 features, including the start-room flag of Q15) and comparison-variant masks (Point 4)
 - `trustmap/search.py`: room-level search rules: action mask, episode end, reward (Points 5, 6)
 
 Optimum, metrics and baselines:
 - `trustmap/optimum.py`: exact optimum by value iteration (160 states), fixed-order return lines and the trust threshold c*
 - `trustmap/metrics.py`: success, SPL, first-decision success, decision regret (Points 6b, 8b)
-- `trustmap/baselines.py`: random, nearest-unexplored, greedy map follower, Bayes-nominal (Point 8d)
-- `trustmap/qlearning.py`: tabular Q-learning (Point 8c)
+- `trustmap/baselines.py`: random, nearest-unexplored, greedy map follower, Bayes-nominal (Point 8d), and Bayes-calibrated for E3 (Q16)
+- `trustmap/calibration.py`: fitted kappa for Bayes-calibrated (one-parameter logistic regression, Q16)
+- `trustmap/qlearning.py`: tabular Q-learning with exploring starts (Point 8c, Q20)
 
 Learning and experiments:
 - `trustmap/env.py`, `trustmap/ppo.py`, `trustmap/train.py`, `trustmap/train_all.py`: Gymnasium environment with action masks, MaskablePPO settings, training (Point 7)
+- `trustmap/pilot.py`: the training-length rule applied to the PPO-NoPrior pilot (Q17a)
 - `trustmap/evaluation.py`, `trustmap/experiments.py`: paired evaluation on the fixed test set, saved records, confidence intervals (Point 9b)
 - `trustmap/e0.py` to `trustmap/e3.py`: one command per experiment (Points 8c, 9a-9d, 10a); `trustmap/evaluate.py`: quick check
 - `trustmap/h4_check.py`: H4 check, an analysis done after seeing the H4 result (DECISIONS "Two last analyses")
 - `trustmap/procthor.py`, `trustmap/procthor_check.py`: ProcTHOR-10K row (conversion onto our grid, evaluation without training) and its conversion check
 - `trustmap/report_tables.py`: the report's LaTeX tables from the results files (Point 11a)
-- `trustmap/markov_gap.py`: diagnostic of the one known gap in the observation: at the third decision the rows do not show which searched room was the start room, which the belief can depend on (`docs/OPEN_QUESTIONS.md` Q15; `tests/test_markov.py`)
+- `trustmap/markov_gap.py`: diagnostic of the v1 observation, which did not show which searched room was the start room; it motivated the start-room flag (`docs/OPEN_QUESTIONS.md` Q15; `tests/test_markov.py` now checks that the observation determines the optimal room at every decision)
 
 Gazebo:
 - `trustmap/gazebo_export.py`: SDF world, Nav2 map and robot from a generated house
 - `trustmap/policy_export.py`: numpy copy of a trained policy for ROS's Python
 - `trustmap/gazebo_runner.py`, `gazebo/launch/house.launch.py`, `gazebo/config/`, `gazebo/run_house.sh`: runner, launch file, bridge and Nav2 settings, unattended run of one house
-- `trustmap/gazebo_summary.py`: the two Gazebo result rows from the runner's per-episode files
+- `trustmap/gazebo_reference.py`: 2D reference of every Gazebo episode (Q22)
+- `trustmap/gazebo_summary.py`: the two Gazebo result rows from the runner's per-episode files, with raw counts and Wilson intervals
+- `gazebo/run_evaluation.sh`: the whole 200-episode Gazebo evaluation in one command
 - `trustmap/demo_select.py`, `trustmap/gazebo_demo.py`, `trustmap/demo_video.py`: demo episode selection, recording in Gazebo, video with side panel
 
 Other: `trustmap/animate_episode.py` (2D episode animation, the backup demo: `python -m trustmap.animate_episode --house 200000 --episode 1 --policy follower --out demo.gif`), `trustmap/plot_house.py` (house plots), `trustmap/smoke_houses.py` (stand-in houses for debugging only), `report/` (IEEE LaTeX report), `tests/`.
+
+## Limitations
+
+All training and test houses come from one generator family (two zones of parallel room strips joined by a door tree), and the policy sees a house only through its normalized distances, so the claim that it generalizes to unseen houses rests on the ProcTHOR-10K row (houses from another generator), not on the count of 5,000 training houses. The co-occurrence table of where objects usually are is hand-set; the uniform-placement row, where the table is replaced by ones, is the evidence that the trust result does not depend on it. The map's error model (Beta reliability, λ mixture, table) is ours, so the conclusions hold for this error model.
 
 ## License and acknowledgements
 

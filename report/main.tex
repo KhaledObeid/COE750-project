@@ -28,6 +28,12 @@
 % TODO: semantic prior maps can be wrong and their confidence can lie; motivation from
 % confidence-weighted semantic maps (thesis link is motivation, not a contribution, 10b).
 % State the research question (Point 1) and the three contributions C1-C3 (10b).
+% C3 as reworded in DECISIONS (Q16): "A consistent miscalibration of the map's confidence can be absorbed by
+% learning from data, either by fitting kappa under the known form of the miscalibration or by PPO from rewards
+% alone without being told that form or the error model; a change in calibration between training and test
+% breaks both, and a method that takes c at face value (Bayes-nominal) cannot absorb it."
+% Gazebo wording (Q18a): "the same decisions executed by a real navigation stack, to check that they can be
+% carried out physically"; never policy transfer or sim-to-real.
 
 \section{Background}
 % TODO: MDPs and value iteration (exact optimum over current room x searched set, 160 states);
@@ -39,25 +45,41 @@
 
 \section{Methodology}
 \subsection{World and episodes}
-% TODO: generated houses (Point 3a, \cite{deitke2022procthor,lopes2010constrained}), co-occurrence table (3b),
-% claim, reliability r ~ Beta(10(1-rho), 10 rho), displayed confidence c = sigma(kappa logit r), lambda mixture (3c).
+% TODO: generated houses (Point 3a, \cite{deitke2022procthor,lopes2010constrained}), co-occurrence table (3b, hand-set),
+% claim, reliability r ~ Beta(10(1-rho), 10 rho), displayed confidence c = sigma(kappa logit r), lambda mixture (3c);
+% object within 1.4 m of its room's viewpoint, camera range 1.5 m (Q18c).
 \subsection{Observation, actions and reward}
-% TODO: 5 shuffled rows x 5 features (4a), variant masks (4c), masked room choice (5a),
+% TODO: 5 shuffled rows x 6 features: distance, searched, claimed, c, habit, start-room flag (4a, Q15: with
+% the flag the rows contain the current room, the searched set and the start room, everything the optimum uses,
+% so the observation is Markov and a policy that sees c can in principle match the optimum when train and test
+% kappa agree); variant masks zero only the claim and c, never the start flag (4c); masked room choice (5a),
 % reward in house-widths with the 3-decision cap and failure penalty 1, gamma = 1 (Point 6).
 \subsection{Learning agents and baselines}
 % TODO: MaskablePPO, 64-64 tanh, settings of 7c \cite{raffin2021sb3}; exact optimum with true r (8a);
-% regret (8b); baselines (8d).
+% regret (8b); baselines (8d); E3 adds Bayes-calibrated: kappa_hat from a one-parameter logistic regression
+% of "claim correct" on logit(c), no intercept, over 20,000 training-like episodes (Q16).
 
 \section{Experimental Setup}
-% TODO: training rho ~ U[0, 0.8] (9a), 1M decisions (a run stops at 1,015,808, 62 rollouts),
-% validation every 50k on 1,000 episodes, 5 seeds per main variant (7d);
-% test set 5,000 episodes per rho, 25 per test house (9b); 95% t-intervals over seeds \cite{agarwal2021precipice}.
+% TODO: training rho ~ U[0, 0.8] (9a); length L = 3M decisions for all 21 runs (a run stops at 3,014,656,
+% 184 rollouts), chosen by a PPO-NoPrior pilot to 5M with a rule fixed in advance (Q17a; figure pilot_noprior,
+% results/pilot/length_rule.csv); validation every 50k on 1,000 episodes, the checkpoint with the lowest
+% validation regret is tested (7d). One sentence (Q17b): regret judges decisions with the luck of the object's
+% position removed, so it is the less noisy selection criterion; using the true r on validation houses is not
+% test leakage (separate seed range). The final checkpoint is reported next to it (Table~\ref{tab:checkpoint}).
+% 5 seeds per main variant; test set 5,000 episodes per rho, 25 per test house (9b); 95% t-intervals over
+% seeds \cite{agarwal2021precipice}. Sentences fixed by Q19: baselines have no interval because they are fixed
+% rules evaluated on the same paired test episodes (no seed variation); the intervals are descriptive (spread
+% over training seeds), not a corrected family of formal tests, and the hypotheses are judged on patterns that
+% repeat across rho values and test sets, not on single comparisons. H4 interval: the per-seed differences are
+% independent across seeds, so the paired interval is valid, and seed k of both variants trains on the same
+% episode stream, so pairing cancels shared luck.
 
 \section{Results}
 \subsection{E0: tabular Q-learning reaches the optimum}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{e0_qlearning}
-\caption{E0. TODO caption (results/e0/curve.csv).}\label{fig:e0}
+\caption{E0, tabular Q-learning with exploring starts (each training episode starts in a random reachable
+decision state with a random first action). TODO caption (results/e0/curve.csv).}\label{fig:e0}
 \end{figure}
 
 \subsection{E1: when does the map stop being worth following? (H1)}
@@ -67,6 +89,7 @@
 \end{figure*}
 \input{tables/tab_e1}
 \input{tables/tab_e1_rows}
+\input{tables/tab_checkpoint}
 
 \subsection{E2: does trust switch at c*? (H2)}
 \begin{figure*}[t]\centering
@@ -75,6 +98,8 @@
 \end{figure*}
 
 \subsection{Value of the map by habit strength (H4)}
+% The overall H4 test (Fig.~\ref{fig:h4}) is the main H4 result, reported as the numbers show (Q21c); the split by
+% whether the claim names the habit room is a clearly labelled analysis done after seeing the result.
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{h4_habit_gap}
 \caption{H4. TODO caption (results/e1/h4.csv).}\label{fig:h4}
@@ -92,15 +117,23 @@
 \input{tables/tab_e3}
 
 \subsection{Gazebo evaluation}
-% TODO: two rows (Cost of a decision): decision metrics on planned distance (equal to 2D),
-% end-to-end metrics (driven distance, overhead, Nav2 failure rate); results/gazebo/.
-% The caption line on end-to-end failures is fixed in DECISIONS ("Gazebo results kept as measured");
-% the report does not discuss it further.
+% TODO: the same decisions executed by a real navigation stack, to check that they can be carried out
+% physically (Q18a; not transfer or sim-to-real). Two rows (Cost of a decision): decision metrics on planned
+% distance, a re-play of the 2D decisions that matches the 2D simulator episode by episode (a code-consistency
+% check), and the end-to-end row (driven distance, overhead, Nav2 failure rate), which is what Gazebo adds.
+% 100 episodes per policy; proportions with raw counts and Wilson 95% intervals (Q18b); results/gazebo/.
 \input{tables/tab_gazebo}
 
 \section{Discussion}
 % TODO: limitations: the error model (Beta, lambda, table) is ours; PPO-Binary's crossover depends on the
-% training mix (9a); first-decision success and on-the-way searches (Q8); future work.
+% training mix (9a); first-decision success and on-the-way searches (Q8); training length (pilot curve,
+% Fig. pilot_noprior); future work: context-dependent miscalibration and kappa varying per episode (Q15-Q21 "not added").
+% Limitation sentences fixed by Q21a and Q21b:
+All training and test houses come from one generator family (two zones of parallel room strips joined by a door
+tree), and the policy sees a house only through its normalized distances, so the claim that it generalizes to
+unseen houses rests on the ProcTHOR-10K row, not on the number of training houses. The co-occurrence table is
+hand-set; the uniform-placement row, in which the table is replaced by ones, shows that the trust result does
+not depend on it.
 
 \section{Conclusion}
 % TODO
