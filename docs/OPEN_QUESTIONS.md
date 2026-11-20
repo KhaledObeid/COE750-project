@@ -6,7 +6,9 @@ Format for each entry: date, file and function affected, the question, the optio
 
 ## Open
 
-Q15–Q21 come from an external critique of the finished project (2026-11-19). Claude Code checked every claim against the code and the saved results before writing them up; where the critique is wrong, the entry says so. Numbers below were measured, not estimated.
+None.
+
+## Resolved
 
 ### Q15 (2026-11-19): the observation does not show the start room (Point 4a, 8a)
 
@@ -23,7 +25,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
   So the gap explains at most about 0.4% of PPO-Conf's regret at rho = 0.4 (the Gazebo rho) and at most about 11% at rho = 0.8. It does not change any H1–H4 conclusion, but the two sentences in 4a and 8a are false as written. `tests/test_markov.py` now checks "same observation, same optimal room" at every decision; the third-decision case is marked as an expected failure (strict), so it starts reporting if the observation is ever fixed.
 - Options: (A) add a sixth column, a start-room flag, and retrain everything: 21 runs (about 1.5–2.5 h with 7 in parallel), every evaluation and figure, the 80-episode Gazebo run (2–3 h) and the 10 demo videos, all before 30 November; (B) keep the observation, state the gap in the report as an information limit of the locked observation, give the table above, and correct the 4a and 8a sentences ("the rows contain the current room and searched set but not the start room; at the third decision this hides information the optimum uses; its effect is bounded by …"); (C) B plus the information-limited optimum of 8a Option C as E4.
 - Recommendation: (B). The measured effect is far below the seed-to-seed spread at rho ≤ 0.6, and (A) would invalidate the finished Gazebo and demo material for a gain of at most 0.07 m. The start-room flag goes into Future Work.
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): option (A), a sixth feature per row, the start-room flag, seen by all three variants; full retrain.
 
 ### Q16 (2026-11-19): a calibrated Bayes baseline for E3 (Point 8d, 9d, C3)
 
@@ -31,7 +33,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Finding: at kappa = 1 Bayes-nominal is the optimum, so PPO approximates something known in closed form. Under miscalibration the honest competitor is not Bayes-nominal but a planner that estimates kappa from the same training data: fit kappa-hat by logistic regression of "claim correct" on logit(c) over training episodes, invert r-hat = σ(logit(c)/kappa-hat), run the same value iteration. It would be near regret 0 in both matching cells and would degrade in the crossed cells exactly like PPO. If so, C3's "a learned policy absorbs miscalibration" is really "fitting from data absorbs it", and a reviewer will ask. E3 already shows Bayes-nominal beating both PPO policies at test kappa = 3 for rho ≤ 0.4.
 - Options: (A) add "Bayes-calibrated" as a fifth E3 method (evaluation only, no training; about an hour of code, minutes to run) and reword C3 to "consistent miscalibration can be absorbed from data, by fitting kappa or by PPO, while a shift in calibration breaks both; PPO does it without being told the form of the miscalibration"; (B) no new baseline, but state in the Discussion that a fitted-kappa planner would match PPO in this setting; (C) nothing.
 - Recommendation: (A). It costs little and makes C3 defensible. The setting where learning should really beat planning (kappa varying per episode and hidden from the agent, so trust must be inferred from experience) goes into Future Work.
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): option (A), Bayes-calibrated as a fifth E3 method (κ̂ fitted on 20,000 training-like episodes, no-intercept logistic regression on logit(c)); C3 reworded.
 
 ### Q17 (2026-11-19): is 1M decisions enough, and how is the checkpoint chosen (Point 7d)
 
@@ -40,7 +42,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Checkpoint selection: the critique suggests selecting on validation return instead of validation regret, because regret uses the true r and is "noisier". Claude Code disagrees on the second point: expected regret removes the luck of where the object was, so it is the lower-noise criterion, and return would make picking a lucky checkpoint more likely, not less. Using r on validation houses is not test leakage (separate seed range); it is a simulator-only advantage that the report can state.
 - Options: (A) one diagnostic run each of PPO-Conf and PPO-NoPrior, seed 0, at 3M decisions (about 30 min each alone; `python -m trustmap.train --variant noprior --seed 0 --total-decisions 3000000 --out runs_long`), reported in the Discussion as "longer training", with no change to the main results unless the gap moves a lot; (B) retrain all 15 main runs at 3M (all results, Gazebo and demo would be redone); (C) nothing, state it as a limitation. For the checkpoint: (1) keep regret selection and add one robustness line (E1 at rho = 0.4 with `final_model.zip` instead of `best_model.zip`; minutes, no training); (2) switch to return.
 - Recommendation: (A) and (1). If the 3M NoPrior run ends well below 3.5 m, bring that number back to the RL chat before deciding on (B).
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): Q17a all 21 runs retrained at one length L ∈ {2M, 3M, 5M} chosen by a PPO-NoPrior pilot; Q17b regret selection kept, plus an E1 row at ρ = 0.4 with each run's final checkpoint.
 
 ### Q18 (2026-11-19): what the Gazebo rows show, and their intervals (Point 9e)
 
@@ -48,7 +50,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Finding (confirmed): by the "Cost of a decision" lock, the Gazebo decision row is computed on planned distances with the shared RoomSearch rules, so it re-plays the 2D trust result; the old `same_as_2d` column compared the runner with a re-play of the same exported policy and was true by construction. Done this session (implements 9e's "must equal the 2D results on the same episodes", no locked choice changed): the summary now reports `matches_e1`, an episode-by-episode comparison of Gazebo success, SPL, regret and planned distance with the stored E1 records (PyTorch policy on the saved pool house). All 80 episodes match, which checks the numpy export, the house rebuilt from its seed and the episode list. The README now says plainly that Gazebo adds the end-to-end row, not a new trust measurement. The runner, exporter and demo now assert that a rebuilt house equals the saved pool house.
 - Still to decide: (1) report Wilson 95% intervals for the 40-episode success rates (PPO-Conf 0.95 [0.83, 0.99], follower 0.70 [0.55, 0.82]; end-to-end 0.90 [0.77, 0.96] and 0.65 [0.50, 0.78]); (2) the "transfer" wording in the report and slides: call it "the same decisions executed by a real navigation stack", not policy transfer, since closing the loop (camera at the real pose decides found or not) would change the locked design; (3) the 1.5 m placement edge case: the lock "Gazebo results kept as measured" forbids changing object placement, so the code is unchanged and now documents the case in `generator.object_candidates`.
 - Recommendation: (1) yes; (2) yes; (3) keep as is, one sentence in the limitations.
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): Q18a wording "the same decisions executed by a real navigation stack"; Q18b 50 episodes per house (100 per policy) with raw counts and Wilson 95% intervals; Q18c object placement radius 1.4 m (camera range stays 1.5 m), "Gazebo results kept as measured" retired.
 
 ### Q19 (2026-11-19): statistics in the report (Points 9b, 10a, Q12.4)
 
@@ -56,7 +58,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Findings: (1) H4 pairs NoPrior seed k with Conf seed k (Q12.4). The critique calls this invalid; it is not: the per-seed differences are independent and identically distributed whatever the pairing, so the paired t-interval is valid, and here seed k of both variants shares its training episode stream, so the results are correlated (r = 0.58 strong, 0.43 weak at rho = 0.4) and pairing is reasonable. Welch's interval gives almost the same answer (strong gap 2.74 ± 0.066 paired against ± 0.083 Welch; weak 2.40 ± 0.054 against ± 0.058). (2) Baselines carry no interval; a bootstrap over the 200 test houses gives about ±0.1 m (follower 2.01 [1.91, 2.11], nearest 3.84 [3.65, 4.04] at rho = 0.4). No H1 conclusion changes. (3) The t-table is exact for the degrees of freedom used (2 and 4); scipy would only add a dependency. (4) The many 95% intervals are not a corrected family of tests.
 - Options: (a) keep the paired H4 interval and add one sentence on why it is valid, or switch to Welch; (b) add house-bootstrap intervals to the baseline rows of the E1 table (no new runs); (c) state in the report that intervals are descriptive, not a corrected family of tests.
 - Recommendation: (a) keep paired, with the sentence; (b) yes; (c) yes.
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): (a) paired H4 interval kept, with one sentence; (b) no baseline intervals, table note instead; (c) one sentence that the intervals are descriptive.
 
 ### Q20 (2026-11-19): E0 does not fully converge (Point 8c)
 
@@ -65,7 +67,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Prototype (scratch only, not committed, same 20 configurations and step size): with exploring starts (each training episode starts in a uniformly drawn decision state with a uniformly drawn first action, Sutton and Barto Ch. 5, M4-1), max |Q − Q*| is 0.04 house-widths on average (worst 0.06), agreement over all decision states 0.987, and 0.994 when choices within 0.01 house-widths of the best count as agreeing. Without exploring starts, at the same 50,000 episodes: 1.64, 0.82, 0.83.
 - Options: (A) exploring starts as in the prototype; report max |Q − Q*| and agreement with a 0.01 tie tolerance; rerun E0 (about a minute); (B) decaying ε from the start state only; (C) keep E0 and report only the start-state numbers.
 - Recommendation: (A); it is course material and makes "tabular RL reaches the optimum" true for every state.
-- Status: open.
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): option (A), exploring starts; E0 reports max |Q − Q*|, agreement over all decision states (strict and 0.01 tie tolerance) and first-room agreement.
 
 ### Q21 (2026-11-19): world design claims and how H4 is presented (Points 3a, 3b, 10a)
 
@@ -73,9 +75,7 @@ Q15–Q21 come from an external critique of the finished project (2026-11-19). C
 - Findings: (1) all houses come from one generator family (two zones of parallel strips, door tree), and the policy sees a house only through its 5 × 5 distances, so "5,000 houses guard against memorization" overstates the variety; the ProcTHOR row is the stronger evidence. (2) The co-occurrence table is hand-written ("a draft" in 3b). (3) The critique suggests presenting the post hoc H4 split as the main H4 result. Claude Code disagrees: H4 was stated before the results, so the overall test must stay the main H4 result, reported as mostly not supported, with the split as the labelled post hoc explanation (as DECISIONS already says). Promoting a split chosen after seeing the result would be the questionable move.
 - Options: (a) a short diversity analysis of the normalized distance profiles (our pool against ProcTHOR; evaluation only, about an hour) and text that leans on the ProcTHOR row; (b) compare the hand-written table with object frequencies in ProcTHOR's placements as a sanity check, without changing the world (changing the table would mean retraining everything); (c) wording only: one limitation sentence each.
 - Recommendation: (c) for both, plus (a) if time remains; keep H4's presentation as locked.
-- Status: open.
-
-## Resolved
+- Status: resolved 2026-11-20 (DECISIONS.md, answers to Q15–Q21): (a) and (b) wording only (limitation sentences); (c) overall H4 test stays the main result, the split stays labelled post hoc.
 
 ### Q13 (2026-11-19): H4 check, ties for "the target's most likely room by habit"
 
