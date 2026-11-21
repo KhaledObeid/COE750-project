@@ -56,11 +56,18 @@ At ρ = 0.4 the gap is smaller for strong-habit targets within both claim types,
 
 **Uniform placement row (PPO-Conf, 3 seeds).** 0.01, 0.19, 0.36, 0.36 and 0.53. The follower crosses Nearest between ρ = 0.4 and 0.6.
 
-**Gazebo (9e, Q18b): pending, to be run by Khaled.** Run `gazebo/run_evaluation.sh` (about 4–5 hours, unattended). It covers houses 200,000 and 200,001 at ρ = 0.4, 50 episodes per house: E1 episodes 1–25 plus 25 extras with seed 250,000 (Q22). That gives 100 episodes per policy for the retrained PPO-Conf (`gazebo/policies/ppo_conf.npz`, median-validation seed 3) and the follower. At the end, the script writes `results/gazebo/summary.csv` with raw counts and Wilson 95% intervals, and regenerates `report/tables/tab_gazebo.tex`, which is a placeholder until then. The 2D reference for the episode-by-episode check is already in `results/gazebo/reference_2d.csv`, and its first 25 episodes per house match the E1 records. The v1 Gazebo rows are at the tag only.
+**Gazebo (9e, Q18b; run 2026-11-21, 222 min; `results/gazebo/summary.csv`, `tab_gazebo`).** The same decisions executed by a real navigation stack, in houses 200,000 and 200,001 at ρ = 0.4, with 50 episodes per house: E1 episodes 1–25 plus 25 extras with seed 250,000 (Q22). That gives 100 episodes per policy. The retrained PPO-Conf is the median-validation seed 3. Proportions are given with raw counts and Wilson 95% intervals, which cover episode chance only, since one policy seed runs in Gazebo.
+
+| | success | SPL | regret (m) | first-decision success | planned (m) | same as 2D | driven (m) | overhead | Nav2 failures / goal | end-to-end success | camera agrees |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PPO-Conf | 91/100 [0.84, 0.95] | 0.734 | 0.44 | 46/100 | 11.37 | 100/100 | 11.52 | +1.4% | 3/180 | 88/100 [0.80, 0.93] | 100/100 |
+| Follower | 82/100 [0.73, 0.88] | 0.649 | 2.31 | 49/100 | 11.79 | 100/100 | 11.98 | +1.6% | 4/184 | 78/100 [0.69, 0.85] | 100/100 |
+
+Every Gazebo decision equals the 2D reference decision (200/200). The camera agreed with the search rule in every episode, so the v1 range-edge miss is gone with the 1.4 m placement radius (Q18c). Each of the 7 end-to-end losses (3 PPO-Conf, 4 follower) is an episode with one failed Nav2 goal, all in house 200,000 (PPO-Conf episodes 6, 9 and 24; follower episodes 9, 15, 24 and 37); house 200,001 had none. The v1 Gazebo rows are at the tag only; the files the script moved aside are in `results/gazebo/previous/` (empty, because the v1 files had already been removed from the tree).
 
 **Demo set (re-recorded 2026-11-21 with the retrained PPO-Conf, same rule; `results/demo/README.md`).** 10 Gazebo episodes at ρ = 0.4: 8 successes (200,000 episodes 0 and 1; 200,001 episodes 1 and 2; 200,002 episodes 1 and 2; 200,003 episodes 1 and 12) and 2 failures (200,000 episodes 11 and 18). The outcomes and regrets match the 2D selection, and the camera saw the object in all 8 successes, including 200,001 episode 1, the v1 range-edge miss, which the 1.4 m placement radius fixes. Each has an MP4, an `episode.json`, and for successes a robot-camera still. The 2D GIFs show 200,000 episode 16 (Q23 rule): PPO-Conf finds the book after 5.9 m planned, and the follower fails after 18.1 m. These are illustrations, not result rows.
 
-**What changed against `v1-1M-results`.** No hypothesis changed direction. (1) H1: every crossover is in the same interval in E1, both λ rows, the uniform row and ProcTHOR. Conf's regret is 0.02–0.06 m lower at ρ > 0, and the intervals are about half as wide. (2) H2: same ramp. Binary's follow rate no longer rises with c − c*. (3) H3: same 2×2 pattern. The train-κ = 3 policy at test κ = 1 is now nominally worse at every ρ, not only at ρ ≥ 0.6, but at ρ ≤ 0.4 the difference is inside the intervals. Bayes-nominal still wins at test κ = 3 for ρ ≤ 0.4. Bayes-calibrated is new. (4) H4: same reversal at ρ ≥ 0.4. The H4 check changed at ρ = 0.4. In v1 the gap on claims elsewhere was larger for strong habit (4.42 vs 3.97), and the reversal was attributed to those claims; now it is slightly smaller (4.37 vs 4.61), so the ρ = 0.4 reversal is a composition effect. At ρ = 0.6 habit-room claims moved from equal (0.77 vs 0.77) to 0.59 vs 0.53. The ρ = 0.8 mechanism is unchanged.
+**What changed against `v1-1M-results`.** No hypothesis changed direction. (1) H1: every crossover is in the same interval in E1, both λ rows, the uniform row and ProcTHOR. Conf's regret is 0.02–0.06 m lower at ρ > 0, and the intervals are about half as wide. (2) H2: same ramp. Binary's follow rate no longer rises with c − c*. (3) H3: same 2×2 pattern. The train-κ = 3 policy at test κ = 1 is now nominally worse at every ρ, not only at ρ ≥ 0.6, but at ρ ≤ 0.4 the difference is inside the intervals. Bayes-nominal still wins at test κ = 3 for ρ ≤ 0.4. Bayes-calibrated is new. (4) H4: same reversal at ρ ≥ 0.4. The H4 check changed at ρ = 0.4. In v1 the gap on claims elsewhere was larger for strong habit (4.42 vs 3.97), and the reversal was attributed to those claims; now it is slightly smaller (4.37 vs 4.61), so the ρ = 0.4 reversal is a composition effect. At ρ = 0.6 habit-room claims moved from equal (0.77 vs 0.77) to 0.59 vs 0.53. The ρ = 0.8 mechanism is unchanged. (5) Gazebo: v1 ran 20 episodes per house and policy (decision success 0.95 Conf, 0.70 follower); now 50 per house: 0.91 and 0.82. The episode sets differ (episodes 21–50 are new), and Wilson intervals overlap with v1. Every decision still equals 2D, and the camera miss is gone.
 
 **Surprising or broken.** (1) H4 is reversed at ρ ≥ 0.4. (2) Bayes-nominal beats PPO under κ = 3 at low ρ. Nothing is broken.
 
@@ -72,7 +79,7 @@ OPEN_QUESTIONS: Q22 (Gazebo episodes 26–50, decided by Khaled as A) and Q23 (G
 
 ## Next coding step
 
-Khaled: start `gazebo/run_evaluation.sh` overnight. Then commit `results/gazebo/` and `report/tables/tab_gazebo.tex`, and fill the Gazebo paragraph above. After that comes writing: captions and prose in `report/main.tex` (the TODO lines carry the sentences fixed by Q16–Q21), and the slides.
+None for the locked plan: every result row, including Gazebo, is done and committed. Next is writing (Khaled): captions and prose in `report/main.tex` (the TODO lines carry the sentences fixed by Q16–Q21), and the slides.
 
 ## Log
 
@@ -80,4 +87,4 @@ Khaled: start `gazebo/run_evaluation.sh` overnight. Then commit `results/gazebo/
 - 2026-11-18: shared geometry; Points 7–8; house generator and pools; Q7–Q9.
 - 2026-11-19: Points 9–11, all locked runs (v1, 1M), Gazebo 9e, demo, H4 check, ProcTHOR row, report tables; Q10–Q14 resolved.
 - 2026-11-20: critique changes committed and tagged `v1-1M-results`; Q15–Q21 implemented with tests; pilot gives L = 3M; Q22 decided, Q23 provisional; ProcTHOR reconverted at 1.4 m.
-- 2026-11-21: 21 runs retrained to 3M; every 2D evaluation, figure and table rerun; Gazebo run prepared; demo re-recorded.
+- 2026-11-21: 21 runs retrained to 3M; every 2D evaluation, figure and table rerun; demo re-recorded; Gazebo evaluation run (200 episodes, all decisions equal 2D).
