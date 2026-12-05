@@ -8,10 +8,10 @@ Evidence of agent behavior: 10 hand-picked Gazebo episodes of PPO-Conf with an o
 
 ## Install
 
-The 2D simulator, training and experiments are pure Python on CPU and run on Ubuntu and Windows (Python 3.10 or newer). The versions used for the reported results are pinned in `requirements.txt`.
+The 2D simulator, training and experiments are pure Python on CPU and run on Ubuntu and Windows. The versions used for the reported results are pinned in `requirements.txt` and need Python 3.12 or newer (numpy 2.5.5 requires it; the results were produced with Python 3.14). Ubuntu 22.04 ships Python 3.10, so install 3.12 or newer first, for example from the deadsnakes PPA, and create the virtual environment with it.
 
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv                      # any Python 3.12 or newer; Windows: py -3.12 -m venv .venv
 source .venv/bin/activate                     # Windows: .venv\Scripts\activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # Linux only: CPU build of PyTorch
 pip install -r requirements.txt

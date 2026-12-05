@@ -1,4 +1,4 @@
-# Pinned versions used for the reported results (Point 11c). Python 3.10-3.14, CPU only.
+# Pinned versions used for the reported results (Point 11c). Python 3.12 or newer (numpy 2.5.5 needs 3.12; results produced with 3.14), CPU only.
 # Linux: install torch from the CPU index first:
 #   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 numpy==2.5.5
