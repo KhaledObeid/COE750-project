@@ -30,6 +30,7 @@ python -m trustmap.plot_house 0 1 2 3        #    look at houses (seed 0 is the 
 python -m trustmap.train --variant noprior --seed 0 --total-decisions 5000000 --out runs_pilot
 python -m trustmap.pilot                     #    training-length pilot (Q17a): L = 3M by the rule -> results/pilot/
 python -m trustmap.train_all --workers 7     # 2. all reported policies at L: 15 main runs + 3 at kappa 3 + 3 uniform-placement runs
+python -m trustmap.learning_curves           #    learning curves of the 21 runs from their validation curves (7d) -> results/training/
 python -m trustmap.e0                        # 3. E0: tabular Q-learning (exploring starts) reaches the optimum -> results/e0/
 python -m trustmap.e1                        # 4. E1 + H1/H4: main comparison across rho, uniform row,
                                              #    final-checkpoint row at rho = 0.4 (Q17b)          -> results/e1/
@@ -114,6 +115,7 @@ Optimum, metrics and baselines:
 Learning and experiments:
 - `trustmap/env.py`, `trustmap/ppo.py`, `trustmap/train.py`, `trustmap/train_all.py`: Gymnasium environment with action masks, MaskablePPO settings, training (Point 7)
 - `trustmap/pilot.py`: the training-length rule applied to the PPO-NoPrior pilot (Q17a)
+- `trustmap/learning_curves.py`: learning curves of the 21 runs, validation regret against decisions trained, mean and 95% t-interval over seeds (Point 7d)
 - `trustmap/evaluation.py`, `trustmap/experiments.py`: paired evaluation on the fixed test set, saved records, confidence intervals (Point 9b)
 - `trustmap/e0.py` to `trustmap/e3.py`: one command per experiment (Points 8c, 9a-9d, 10a); `trustmap/evaluate.py`: quick check
 - `trustmap/h4_check.py`: H4 check, an analysis done after seeing the H4 result (DECISIONS "Two last analyses")

@@ -75,6 +75,14 @@
 % episode stream, so pairing cancels shared luck.
 
 \section{Results}
+\subsection{Training}
+\begin{figure*}[t]\centering
+\includegraphics[width=0.85\textwidth]{learning_curves}
+\caption{Learning curves: mean validation regret (1,000 validation-house episodes, greedy actions) every 50,000
+decisions, with a 95\% t-interval over seeds; log scale. The extra rows in (b) are validated at their own $\kappa$
+or placement. TODO caption (results/training/learning\_curves.csv).}\label{fig:learning}
+\end{figure*}
+
 \subsection{E0: tabular Q-learning reaches the optimum}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{e0_qlearning}
