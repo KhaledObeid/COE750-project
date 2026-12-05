@@ -22,3 +22,11 @@ runs_pilot/*/*.zip
 runs_pilot/*/train.log
 # local copy of the v1 (1M-decision) runs; they are in git at tag v1-1M-results
 runs_v1/
+# LaTeX build files of the report (main.pdf is kept)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out

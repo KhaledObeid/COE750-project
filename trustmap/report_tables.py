@@ -19,6 +19,7 @@ Tables:
                     with Bayes-calibrated and its fitted kappa_hat (Q16)
   tab_gazebo.tex    Gazebo 9e: decision row and end-to-end row per policy, every proportion with its
                     raw count and Wilson 95% interval (Q18b)
+  tab_cooccurrence.tex  the hand-set co-occurrence table (Point 3b), written from trustmap/cooccurrence.py
 """
 
 import csv
@@ -178,12 +179,28 @@ def table_gazebo():
     write("tab_gazebo.tex", "\n".join(lines), "results/gazebo/summary.csv")
 
 
+def table_cooccurrence():
+    """The co-occurrence weights (3b), from the code itself, so the report cannot drift from it."""
+    from trustmap.cooccurrence import COOCCURRENCE, HABIT_STRENGTH, ROOM_TYPES
+    heads = {"kitchen": "Kit.", "living": "Liv.", "bathroom": "Bath", "bedroom": "Bed", "office": "Off.",
+             "dining": "Din."}
+    lines = [r"\setlength{\tabcolsep}{3.5pt}\small",
+             r"\begin{tabular}{l" + "c" * len(ROOM_TYPES) + "c}", r"\toprule",
+             "Target & " + " & ".join(heads[t] for t in ROOM_TYPES) + r" & Habit \\", r"\midrule"]
+    for target, row in COOCCURRENCE.items():
+        name = target.replace("_", " ").capitalize()
+        lines.append(name + " & " + " & ".join(f"{w:g}" for w in row) + f" & {HABIT_STRENGTH[target]}" + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
+    write("tab_cooccurrence.tex", "\n".join(lines), "trustmap/cooccurrence.py")
+
+
 def main():
     table_e1()
     table_e1_rows()
     table_checkpoint()
     table_e3()
     table_gazebo()
+    table_cooccurrence()
 
 
 if __name__ == "__main__":
