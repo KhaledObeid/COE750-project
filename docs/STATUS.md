@@ -24,7 +24,7 @@ Bayes-nominal is 0 at every ρ (it is the optimum when κ = 1). Conf is below No
 
 **Checkpoint row (Q17b; `results/e1/final_checkpoint.csv`, `tab_checkpoint`).** At ρ = 0.4, the final checkpoint minus the selected one is −0.01 ± 0.02 (Conf), −0.00 ± 0.02 (Binary) and −0.01 ± 0.10 m (NoPrior). Checkpoint selection does not change the result.
 
-**H2 (trust switches at c*): partly supported.** E2 (`e2_trust`; 25,000 episodes, 1,911 without a c*, median c* 0.46): PPO-Conf follows the claim at a rate of 0.41 when c − c* = −0.075, 0.53 at −0.025, 0.70 at +0.025 and 0.81 at +0.075, reaching 0.97 by +0.175. The switch is centred on c* but is a smooth ramp about ±0.15 wide rather than the optimum's step. Some distance dependence remains: at −0.025, far claims are followed at 0.64 against 0.41 for near ones. Binary's follow rate is flat at about 0.62 against c and shows no clear trend against c − c* (0.53–0.63).
+**H2 (trust switches at c*): partly supported.** E2 (`e2_trust`; 25,000 episodes, 1,911 without a c*, median c* 0.46): PPO-Conf follows the claim at a rate of 0.41 when c − c* = −0.075, 0.53 at −0.025, 0.70 at +0.025 and 0.81 at +0.075, reaching 0.97 by +0.175. The switch is centred on c* but is a smooth ramp about ±0.15 wide rather than the optimum's step. Some distance dependence remains: at −0.025, far claims are followed at 0.64 against 0.41 for near ones. Binary's follow rate is flat at about 0.62 against c, and flat within ±0.15 of c* (0.53–0.63), but over the whole plotted range it rises from 0.26 at c − c* = −0.475 to 0.91 at +0.475 (`results/e2/follow.csv`, panel a). c* depends on distance and habit, which Binary sees, so its curve against c − c* cannot be flat; H2's "PPO-Binary (flat)" holds only near zero, and the report must say so.
 
 **H3 (calibration mismatch costs regret): supported, with the same caveats as v1.** E3 2×2, `e3_calibration` (regret averaged over ρ = 0.2–0.8):
 
@@ -73,13 +73,13 @@ Every Gazebo decision equals the 2D reference decision (200/200). The camera agr
 
 ## Code state
 
-All eleven points and Q15–Q21 are implemented. Q15: start-room flag, 30 numbers, never masked. Q16: `trustmap/calibration.py` and `BayesCalibrated`. Q17a: `trustmap/pilot.py`, L in `train.py`. Q17b: the E1 final-checkpoint condition. Q18b: Gazebo 50 per house, `gazebo_reference.py`, Wilson intervals, `gazebo/run_evaluation.sh`. Q18c: 1.4 m placement radius. Q20: exploring starts. Q18a/Q21 wording: README and `report/main.tex`. 84 pytest tests pass (`.venv`); the Markov third-decision test now passes as a normal test. Committed: the 21 runs (best/final model, config, validation curve), all 2D results, figures and tables, the Gazebo policy export and 2D reference.
+All eleven points and Q15–Q21 are implemented. Q15: start-room flag, 30 numbers, never masked. Q16: `trustmap/calibration.py` and `BayesCalibrated`. Q17a: `trustmap/pilot.py`, L in `train.py`. Q17b: the E1 final-checkpoint condition. Q18b: Gazebo 50 per house, `gazebo_reference.py`, Wilson intervals, `gazebo/run_evaluation.sh`. Q18c: 1.4 m placement radius. Q20: exploring starts. Q18a/Q21 wording: README and `report/main.tex`. 7d learning curves: `trustmap/learning_curves.py` (figure `learning_curves`, `results/training/learning_curves.csv`). Report tables: `report_tables.py` writes only the table bodies; captions and labels are in `report/main.tex`. Install needs Python 3.12 or newer (README, `requirements.txt`; `pyproject.toml` stays at 3.10 because the Gazebo side imports the package under ROS's Python 3.10). 87 pytest tests pass (`.venv`); the Markov third-decision test now passes as a normal test. Committed: the 21 runs (best/final model, config, validation curve), all 2D results, figures and tables, the Gazebo policy export and 2D reference.
 
 OPEN_QUESTIONS: Q22 (Gazebo episodes 26–50, decided by Khaled as A) and Q23 (GIF rule, decided by Khaled as A on 2026-12-05) need to be recorded in DECISIONS by the RL chat.
 
 ## Next coding step
 
-None for the locked plan: every result row, including Gazebo, is done and committed. Next is writing (Khaled): captions and prose in `report/main.tex` (the TODO lines carry the sentences fixed by Q16–Q21), and the slides.
+Nothing left in the locked plan. Small cleanups found in the 2026-12-05 review, not done (Khaled chose to skip them): seed pairing by position (`[:n]`) in `e1.h4_rows`, `e1.final_checkpoint_rows` and `h4_check` (correct now, silently wrong if a run is missing); `plot_house` writes `houses.png` to the repo root by default; PDFs change on every regeneration because of the embedded CreationDate; stale "1 million decisions" in the `train.py` docstring; unused imports in `metrics.py`, `train.py`, `tests/test_calibration.py`; untracked `houses.png` at the root. `origin/main` is 23 commits behind local `main` (GitHub still has the v1 results) and the tag `v1-1M-results` is not pushed. After that: writing (Khaled): every section of `report/main.tex` is still TODO (abstract to conclusion), the bibliography has 3 of the at least 10 required 2024–2026 papers, and there are no slides.
 
 ## Log
 
@@ -89,3 +89,5 @@ None for the locked plan: every result row, including Gazebo, is done and commit
 - 2026-11-20: critique changes committed and tagged `v1-1M-results`; Q15–Q21 implemented with tests; pilot gives L = 3M; Q22 decided, Q23 provisional; ProcTHOR reconverted at 1.4 m.
 - 2026-11-21: 21 runs retrained to 3M; every 2D evaluation, figure and table rerun; demo re-recorded; Gazebo evaluation run (200 episodes, all decisions equal 2D).
 - 2026-12-05: Q23 confirmed as A by Khaled; 84 tests pass.
+- 2026-12-05: project review against the course guidelines. Found: Python version bug, no learning-curve figure, captions overwritten on regeneration; H2 Binary wording corrected above. Also: Gazebo success gap not significant on a paired test (exact McNemar p = 0.078, 15 vs 6 discordant episodes), report and slides not started.
+- 2026-12-05: fixed the three: Python 3.12+ in README and requirements; learning-curve figure of all 21 runs (7d); table captions moved into main.tex (assembled tables checked identical). 87 tests pass.
