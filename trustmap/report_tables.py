@@ -2,11 +2,14 @@
 
     python -m trustmap.report_tables      # -> report/tables/*.tex
 
-Each table is \\input from report/main.tex, so every number in the report comes
-from the same CSV files as the figures; rerun this after any experiment. Only
-numbers and column headings are generated here; captions are left to the
-author ("TODO"), except the notes fixed in DECISIONS.md: the E1 baseline note
-(Q19b) and the Gazebo interval note (Q18b).
+Each table body is \\input from report/main.tex, so every number in the report
+comes from the same CSV files as the figures; rerun this after any experiment.
+Only the table body is generated here (font size, column spacing, the tabular
+with its numbers and column headings). The table environment, the caption and
+the label are written in report/main.tex, so captions can be edited there and
+are never overwritten when the tables are regenerated. The caption notes fixed
+in DECISIONS.md (the E1 baseline note, Q19b; the Gazebo interval note, Q18b)
+are in those captions.
 
 Tables:
   tab_e1.tex        E1 main condition: regret (m, mean +- 95% CI over seeds) and success per method and rho
@@ -58,12 +61,7 @@ def write(name, text, src):
 def table_e1():
     rows = [r for r in read(RES / "e1" / "table.csv") if r["condition"] == "main"]
     by = {(r["method"], rho_key(r["rho"])): r for r in rows}
-    lines = [r"\begin{table*}[t]\centering",
-             r"\caption{E1 main comparison ($\kappa=1$, $\lambda=0.5$, table placement; 5,000 test episodes per $\rho$). "
-             r"Regret in meters above the exact optimum and success rate, mean $\pm$ 95\% t-interval over training seeds "
-             r"(5 per PPO variant). Baselines have no interval: they are fixed rules evaluated on the same paired "
-             r"test episodes, so they have no seed variation. TODO caption.}\label{tab:e1}",
-             r"\begin{tabular}{l" + "c" * len(RHOS) + "}", r"\toprule",
+    lines = [r"\begin{tabular}{l" + "c" * len(RHOS) + "}", r"\toprule",
              r"Regret (m) & " + rho_header() + r" \\", r"\midrule"]
     for m in E1_ORDER:
         lines.append(m + " & " + " & ".join(cell(by[(m, r)]["regret_m"], by[(m, r)]["regret_m_ci95"]) for r in RHOS)
@@ -72,7 +70,7 @@ def table_e1():
     for m in (*E1_ORDER, "Optimum"):
         lines.append(m + " & " + " & ".join(cell(by[(m, r)]["success"], by[(m, r)]["success_ci95"], 3)
                                             for r in RHOS) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
     write("tab_e1.tex", "\n".join(lines), "results/e1/table.csv")
 
 
@@ -89,34 +87,26 @@ def table_e1_rows():
         ("ProcTHOR-10K, 100 houses (no training)", pt,
          ("Nearest-unexplored", "Greedy map follower", "PPO-NoPrior", "PPO-Binary", "PPO-Conf")),
     ]
-    lines = [r"\begin{table*}[t]\centering",
-             r"\caption{Extra E1 rows: regret in meters (mean $\pm$ 95\% t-interval over seeds). "
-             r"TODO caption.}\label{tab:e1rows}",
-             r"\begin{tabular}{l" + "c" * len(RHOS) + "}", r"\toprule", r" & " + rho_header() + r" \\"]
+    lines = [r"\begin{tabular}{l" + "c" * len(RHOS) + "}", r"\toprule", r" & " + rho_header() + r" \\"]
     for title, rows, methods in groups:
         by = {(r["method"], rho_key(r["rho"])): r for r in rows}
         lines += [r"\midrule", r"\multicolumn{" + str(len(RHOS) + 1) + r"}{l}{\emph{" + title + r"}} \\"]
         for m in methods:
             lines.append(r"\quad " + m + " & " + " & ".join(cell(by[(m, r)]["regret_m"], by[(m, r)]["regret_m_ci95"])
                                                          for r in RHOS) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
     write("tab_e1_rows.tex", "\n".join(lines), "results/e1/table.csv and results/procthor/table.csv")
 
 
 def table_checkpoint():
     rows = read(RES / "e1" / "final_checkpoint.csv")
-    lines = [r"\begin{table}[t]\centering",
-             r"\caption{Checkpoint robustness (E1, $\rho=0.4$, 5,000 paired test episodes): regret in meters with the "
-             r"checkpoint selected by validation regret and with the final checkpoint after training, mean $\pm$ 95\% "
-             r"t-interval over 5 seeds; last column: final minus selected, paired by seed. TODO caption.}"
-             r"\label{tab:checkpoint}",
-             r"\setlength{\tabcolsep}{4pt}\small",
+    lines = [r"\setlength{\tabcolsep}{4pt}\small",
              r"\begin{tabular}{lccc}", r"\toprule", r" & selected & final & final $-$ selected \\", r"\midrule"]
     for r in rows:
         lines.append(r["method"] + " & " + cell(r["selected_regret_m"], r["selected_regret_m_ci95"]) + " & "
                      + cell(r["final_regret_m"], r["final_regret_m_ci95"]) + " & "
                      + cell(r["final_minus_selected_m"], r["final_minus_selected_ci95"]) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
     write("tab_checkpoint.tex", "\n".join(lines), "results/e1/final_checkpoint.csv")
 
 
@@ -133,13 +123,7 @@ def table_e3():
               "Bayes-calibrated fitted at kappa 3": r"Bayes-cal., $\hat\kappa=" + f"{fits['3']:.2f}" + "$",
               "Bayes-nominal": "Bayes-nominal"}
     tests = sorted({r["test_kappa"] for r in rows}, key=float)
-    lines = [r"\begin{table}[t]\centering",
-             r"\caption{E3 calibration: regret in meters (mean $\pm$ 95\% t-interval over seeds) when the displayed "
-             r"confidence is calibrated (test $\kappa=1$) or overconfident (test $\kappa=3$); last column: mean over "
-             r"$\rho$ (the $2\times2$). Bayes-calibrated plans exactly with $\hat r=\sigma(\mathrm{logit}(c)/\hat\kappa)$, "
-             r"$\hat\kappa$ fitted by logistic regression on 20,000 training-like episodes at training $\kappa=1$ or 3; "
-             r"baselines have no interval (fixed rules on paired episodes). TODO caption.}\label{tab:e3}",
-             r"\setlength{\tabcolsep}{3pt}\small",
+    lines = [r"\setlength{\tabcolsep}{3pt}\small",
              r"\begin{tabular}{l" + "c" * (len(rhos) + 1) + "}", r"\toprule",
              r" & " + " & ".join(f"$\\rho={float(r):g}$" for r in rhos) + r" & mean \\"]
     for t in tests:
@@ -150,7 +134,7 @@ def table_e3():
             mean = sum(float(v["regret_m"]) for v in vals) / len(vals)
             lines.append(labels[m] + " & " + " & ".join(cell(v["regret_m"], v["regret_m_ci95"]) for v in vals)
                          + f" & {mean:.2f}" + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
     write("tab_e3.tex", "\n".join(lines), "results/e3/table.csv and results/e3/kappa_fit.csv")
 
 
@@ -163,23 +147,15 @@ def proportion(r, key):
 def table_gazebo():
     path = RES / "gazebo" / "summary.csv"
     if not path.exists():  # the Gazebo run (gazebo/run_evaluation.sh) has not been done yet
-        write("tab_gazebo.tex", "% Gazebo results pending: run gazebo/run_evaluation.sh, then this script.\n"
-              r"\begin{table}[t]\centering\caption{Gazebo evaluation: pending.}\label{tab:gazebo}\end{table}" "\n",
+        write("tab_gazebo.tex", r"\emph{Gazebo results pending: run gazebo/run_evaluation.sh, then this script.}" "\n",
               "results/gazebo/summary.csv (missing)")
         return
     rows = read(path)
     by = {(r["policy"], r["row"]): r for r in rows}
     policies = (("ppo_conf", "PPO-Conf"), ("Greedy map follower", "Greedy map follower"))
-    episodes = by[(policies[0][0], "decision")]["episodes"]
     pct = lambda v: f"{100 * float(v):+.1f}\\%"
     num = lambda digits: (lambda r, k: f"{float(r[k]):.{digits}f}")
-    lines = [r"\begin{table*}[t]\centering",
-             r"\caption{Gazebo: the same decisions executed by a real navigation stack (houses 200,000 and 200,001, "
-             r"$\rho=0.4$, " + episodes + r" episodes per policy, 50 per house). Decision row on planned distance; "
-             r"end-to-end row on driven distance. Proportions are given with their raw count and a Wilson 95\% "
-             r"interval, which covers episode-to-episode chance only, since one policy seed runs in Gazebo. "
-             r"TODO caption.}\label{tab:gazebo}",
-             r"\small",
+    lines = [r"\small",
              r"\begin{tabular}{lcc}", r"\toprule", r" & " + " & ".join(p for _, p in policies) + r" \\",
              r"\midrule", r"\multicolumn{3}{l}{\emph{Decision row (planned distance)}} \\"]
     dec = [("Success", "success", proportion), ("SPL", "spl", num(3)), ("Regret (m)", "regret_m", num(2)),
@@ -198,7 +174,7 @@ def table_gazebo():
     for label, key, fmt in e2e:
         lines.append(r"\quad " + label + " & " + " & ".join(fmt(by[(p, "end_to_end")], key) for p, _ in policies)
                      + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", ""]
     write("tab_gazebo.tex", "\n".join(lines), "results/gazebo/summary.csv")
 
 
