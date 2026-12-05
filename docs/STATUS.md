@@ -75,7 +75,7 @@ Every Gazebo decision equals the 2D reference decision (200/200). The camera agr
 
 All eleven points and Q15–Q21 are implemented. Q15: start-room flag, 30 numbers, never masked. Q16: `trustmap/calibration.py` and `BayesCalibrated`. Q17a: `trustmap/pilot.py`, L in `train.py`. Q17b: the E1 final-checkpoint condition. Q18b: Gazebo 50 per house, `gazebo_reference.py`, Wilson intervals, `gazebo/run_evaluation.sh`. Q18c: 1.4 m placement radius. Q20: exploring starts. Q18a/Q21 wording: README and `report/main.tex`. 84 pytest tests pass (`.venv`); the Markov third-decision test now passes as a normal test. Committed: the 21 runs (best/final model, config, validation curve), all 2D results, figures and tables, the Gazebo policy export and 2D reference.
 
-OPEN_QUESTIONS: Q22 (Gazebo episodes 26–50, decided by Khaled as A) and Q23 (GIF rule, provisional A) need to be recorded in DECISIONS by the RL chat.
+OPEN_QUESTIONS: Q22 (Gazebo episodes 26–50, decided by Khaled as A) and Q23 (GIF rule, decided by Khaled as A on 2026-12-05) need to be recorded in DECISIONS by the RL chat.
 
 ## Next coding step
 
@@ -88,3 +88,4 @@ None for the locked plan: every result row, including Gazebo, is done and commit
 - 2026-11-19: Points 9–11, all locked runs (v1, 1M), Gazebo 9e, demo, H4 check, ProcTHOR row, report tables; Q10–Q14 resolved.
 - 2026-11-20: critique changes committed and tagged `v1-1M-results`; Q15–Q21 implemented with tests; pilot gives L = 3M; Q22 decided, Q23 provisional; ProcTHOR reconverted at 1.4 m.
 - 2026-11-21: 21 runs retrained to 3M; every 2D evaluation, figure and table rerun; demo re-recorded; Gazebo evaluation run (200 episodes, all decisions equal 2D).
+- 2026-12-05: Q23 confirmed as A by Khaled; 84 tests pass.

@@ -6,17 +6,17 @@ Format for each entry: date, file and function affected, the question, the optio
 
 ## Open
 
-Q22 was decided by Khaled directly in a Claude Code session and is listed first under Resolved until DECISIONS.md records it.
+None. Q22 and Q23 were decided by Khaled directly in Claude Code sessions and are listed first under Resolved until DECISIONS.md records them.
+
+## Resolved
 
 ### Q23 (2026-11-20): which episode the two 2D GIFs show
 
 - Affects: `trustmap/demo_select.py` `gif_episode`, `results/demo/demo_2d.gif`, `demo_2d_follower.gif`.
 - Question: Q18b asks to re-record both 2D GIFs "by the same selection rule", but the v1 GIF episode (house 200,000, episode 8) was never given a written rule. Replaying the v1 policy shows episode 8 is the first E1 test episode of house 200,000 at rho = 0.4 in which PPO-Conf succeeds, the follower fails, and PPO-Conf's planned distance is shorter (episode 1 also has Conf succeeding and the follower failing, but Conf drove further there).
 - Options: (A) write that reconstruction down as the rule and apply it to the retrained policy; (B) keep episode 8 whatever the retrained policy does.
-- Decided provisionally by Claude Code (Khaled asked not to be asked during this session): (A).
-- Status: open until confirmed in the RL chat.
-
-## Resolved
+- Recommendation: (A).
+- Status: decided provisionally by Claude Code on 2026-11-20 (Khaled asked not to be asked during that session), confirmed by Khaled in the Claude Code session of 2026-12-05: (A). To be recorded in DECISIONS.md by the RL chat.
 
 ### Q22 (2026-11-20): where Gazebo episodes 26–50 of each house come from (Q18b, Point 9e)
 
