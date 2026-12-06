@@ -19,11 +19,14 @@ Tables:
                     with Bayes-calibrated and its fitted kappa_hat (Q16)
   tab_gazebo.tex    Gazebo 9e: decision row and end-to-end row per policy, every proportion with its
                     raw count and Wilson 95% interval (Q18b)
-  tab_cooccurrence.tex  the hand-set co-occurrence table (Point 3b), written from trustmap/cooccurrence.py
+  tab_cooccurrence.tex  the hand-set co-occurrence table (Point 3b), written from trustmap/cooccurrence.py,
+                    with the measured habit strength (mean max h over the training pool) per target
 """
 
 import csv
 from pathlib import Path
+
+import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results"
@@ -179,19 +182,47 @@ def table_gazebo():
     write("tab_gazebo.tex", "\n".join(lines), "results/gazebo/summary.csv")
 
 
-def table_cooccurrence():
-    """The co-occurrence weights (3b), from the code itself, so the report cannot drift from it."""
+def mean_max_habit(houses, target, placement="table"):
+    """Mean over `houses` of the largest habit value max_k h_k for `target`.
+
+    h_k = w_o(tau_k) / sum_j w_o(tau_j) over the five rooms of one house (the
+    habit feature of Point 4a). The number measures how strongly habit alone
+    points at one room: it depends on the weights and also on which rooms the
+    houses contain (the office, the laptop's peak room, is in only about a
+    quarter of the houses).
+    """
+    from trustmap.cooccurrence import normalize, room_weights
+    return float(np.mean([normalize(room_weights(target, h.room_types, placement)).max() for h in houses]))
+
+
+def table_cooccurrence(houses=None):
+    """The co-occurrence weights (3b), from the code itself, so the report cannot drift from it.
+
+    The last column is the measured habit strength, mean max h over the 5,000
+    training houses (seeds 0-4,999, table placement). Rows keep the locked
+    3b grouping: the strong-habit targets, a rule, then the weak-habit ones.
+    """
     from trustmap.cooccurrence import COOCCURRENCE, HABIT_STRENGTH, ROOM_TYPES
+    from trustmap.pool import load_pool
+    if houses is None:
+        houses = load_pool("train")
     heads = {"kitchen": "Kit.", "living": "Liv.", "bathroom": "Bath", "bedroom": "Bed", "office": "Off.",
              "dining": "Din."}
     lines = [r"\setlength{\tabcolsep}{3.5pt}\small",
              r"\begin{tabular}{l" + "c" * len(ROOM_TYPES) + "c}", r"\toprule",
-             "Target & " + " & ".join(heads[t] for t in ROOM_TYPES) + r" & Habit \\", r"\midrule"]
-    for target, row in COOCCURRENCE.items():
-        name = target.replace("_", " ").capitalize()
-        lines.append(name + " & " + " & ".join(f"{w:g}" for w in row) + f" & {HABIT_STRENGTH[target]}" + r" \\")
+             "Target & " + " & ".join(heads[t] for t in ROOM_TYPES) + r" & mean $\max h$ \\", r"\midrule"]
+    for group in ("strong", "weak"):
+        if group == "weak":
+            lines.append(r"\midrule")
+        for target, row in COOCCURRENCE.items():
+            if HABIT_STRENGTH[target] != group:
+                continue
+            name = target.replace("_", " ").capitalize()
+            strength = mean_max_habit(houses, target)
+            lines.append(name + " & " + " & ".join(f"{w:g}" for w in row) + f" & {strength:.2f}" + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", ""]
-    write("tab_cooccurrence.tex", "\n".join(lines), "trustmap/cooccurrence.py")
+    write("tab_cooccurrence.tex", "\n".join(lines),
+          "trustmap/cooccurrence.py and data/houses/train.npz")
 
 
 def main():

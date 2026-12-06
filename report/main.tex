@@ -149,8 +149,11 @@ hand-set co-occurrence table (Table~\ref{tab:cooc}) gives a weight $w_o(\tau)\ge
 $\tau$. The habit of room $k$ is $h_k=w_o(\tau_k)/\sum_j w_o(\tau_j)$ over the rooms of the house.
 
 \begin{table}[t]\centering
-\caption{Co-occurrence weights $w_o(\tau)$ (relative, renormalized over the rooms present in each house). Kit.
-kitchen, Liv. living room, Bath bathroom, Bed bedroom, Off. office, Din. dining room.}\label{tab:cooc}
+\caption{Unnormalized co-occurrence weights $w_o(\tau)$; only their ratios matter, since they are divided by their sum
+over the five rooms of each house to give the habit $h_k$. The minimum of 0.5 keeps every object possible in every room.
+Last column: mean over the training houses of the largest habit value $\max_k h_k$; the first four targets form the
+strong-habit group, the last four the weak-habit group. Kit.\ kitchen, Liv.\ living room, Bath bathroom, Bed bedroom,
+Off.\ office, Din.\ dining room.}\label{tab:cooc}
 \input{tables/tab_cooccurrence}
 \end{table}
 
