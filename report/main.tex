@@ -167,7 +167,7 @@ where $\sigma(x)=1/(1+e^{-x})$ is the logistic function and $\logit r=\ln\frac{r
 (4) the claimed room $m$: with probability $\lambda=0.5$ uniform over the five rooms, otherwise drawn from $h$; (5) the
 start room $s$, uniform over the four rooms other than $m$; (6) the object: in $m$ with probability $r$, otherwise in
 one of the three remaining rooms with probability proportional to $w_o$. The mean reliability is $1-\rho$; $\kappa=1$ is
-calibrated and $\kappa>1$ overconfident (Fig.~\ref{fig:map}); Fig.~\ref{fig:hierarchy} shows how the variables
+calibrated, $\kappa>1$ overconfident and $\kappa<1$ underconfident (Fig.~\ref{fig:map}); Fig.~\ref{fig:hierarchy} shows how the variables
 depend on each other. The $\lambda$ mixture makes the map disagree with habit often enough for the
 two sources to be separated. Before any search, the probability that the object is in room $k$ is
 \begin{equation}
@@ -184,8 +184,8 @@ observed by the policy.}\label{fig:hierarchy}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_map}
 \caption{How the map is made wrong. (a) Distribution of the episode's true reliability $r$ for each corruption level
-$\rho$; its mean is $1-\rho$. (b) Displayed confidence $c$ against $r$, (\ref{eq:kappa}), for the two values of the
-calibration study (E3): calibrated ($\kappa=1$) and overconfident ($\kappa=3$).}\label{fig:map}
+$\rho$; its mean is $1-\rho$. (b) Displayed confidence $c$ against $r$, (\ref{eq:kappa}), for the three values of the
+calibration study (E3): underconfident ($\kappa=0.5$), calibrated ($\kappa=1$) and overconfident ($\kappa=3$).}\label{fig:map}
 \end{figure}
 
 The object is placed on a random free cell within 1.4~m of its room's viewpoint, at least 0.2~m from it, with a clear
@@ -260,8 +260,8 @@ searches $m$ first, then the nearest unsearched room (blind trust). \emph{Bayes-
 $r:=c$; it equals the optimum when $\kappa=1$. \emph{Bayes-calibrated}, used in the calibration study (E3), fits $\hat\kappa$ by maximum
 likelihood of $P(\text{claim correct}\mid c)=\sigma(\logit(c)/\hat\kappa)$, a logistic regression on $\logit(c)$ with
 no intercept, over 20,000 training-like episodes with $0<c<1$, and plans exactly with
-$\hat r=\sigma(\logit(c)/\hat\kappa)$. The fits give $\hat\kappa=1.006$ and $3.018$ at training $\kappa=1$ and 3
-(19,926 and 19,758 usable episodes).
+$\hat r=\sigma(\logit(c)/\hat\kappa)$. The fits give $\hat\kappa=0.503$, $1.006$ and $3.018$ at training $\kappa=0.5$, 1
+and 3 (19,926, 19,926 and 19,758 usable episodes).
 
 \section{Experimental Setup}
 \subsection{Training}
@@ -273,9 +273,9 @@ after 184 rollouts (3,014,656 decisions). Every 50,000 decisions the policy is e
 fixed validation episodes ($\rho$ from the training range), and the checkpoint with the lowest validation regret is
 tested. Regret removes the luck of the object's position, so it is the less noisy selection criterion; validation
 houses come from a separate seed range, so using the true $r$ there is not test leakage. The final checkpoint is
-reported next to the selected one. There are 21 runs: 5 seeds for each of the three variants, and 3 seeds each for
-PPO-Conf trained at $\kappa=3$ and PPO-Conf trained with uniform placement (all table weights set to 1, which also
-makes the habit feature uniform). One run takes about 1.5~h on one processor core.
+reported next to the selected one. There are 28 runs: 5 seeds for each of the three variants, 5 seeds each for PPO-Conf trained
+at $\kappa=0.5$ and at $\kappa=3$, and 3 seeds for PPO-Conf trained with uniform placement (all table weights set to
+1, which also makes the habit feature uniform). One run takes about 1.5~h on one processor core.
 
 \subsection{Evaluation}
 \begin{table}[t]\centering
@@ -288,7 +288,7 @@ Label & Name & Question \\
 E0 & Optimum check & Does tabular Q-learning reach the optimum? \\
 E1 & Main comparison & Regret of every method across $\rho$ (H1, H4) \\
 E2 & Trust-threshold analysis & Does PPO follow the claim from $c^*$ on? (H2) \\
-E3 & Calibration study & Train and test at $\kappa=1$ and 3 (H3) \\
+E3 & Calibration study & Train and test at $\kappa=0.5$, 1 and 3 (H3) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -301,7 +301,7 @@ without retraining; the uniform-placement policies; and 100 five-room ProcTHOR-1
 walls, viewpoints and placement rules (25 episodes per house and $\rho$, no training). The \emph{trust-threshold
 analysis (E2)} pools the E1 episodes at $\kappa=1$ (where $c=r$) over all $\rho$, bins them by $c-c^*$ in 0.05-wide
 bins (bins with fewer than 30 episodes are omitted), and reports the rate at which the first search is the claimed
-room. The \emph{calibration study (E3)} tests PPO-Conf trained at $\kappa\in\{1,3\}$ at $\kappa\in\{1,3\}$ for
+room. The \emph{calibration study (E3)} tests PPO-Conf trained at $\kappa\in\{0.5,1,3\}$ at $\kappa\in\{0.5,1,3\}$ for
 $\rho\in\{0.2,\dots,0.8\}$ ($\rho=0$ gives $c=1$ for every $\kappa$). The habit-strength hypothesis H4 is tested by
 splitting the E1 records by habit group and pairing PPO-NoPrior seed $k$ with PPO-Conf seed $k$.
 
@@ -406,14 +406,19 @@ follower, because the optimum often first searches a room that lies on the way t
 ties are broken by room index, so the optimum's first-decision success is 0.977 with zero regret.)
 
 \begin{table*}[t]\centering
-\caption{Extra rows of the main comparison (E1): regret in meters (mean $\pm$ 95\% t-interval over seeds). The $\lambda$ rows test the main
+\caption{Extra rows of the main comparison (E1): regret in meters (mean $\pm$ 95\% t-interval over seeds). The first
+row repeats E1 on 1,000 more unseen houses from our generator; the $\lambda$ rows test the main
 policies under a different claim model without retraining; the uniform-placement policies are trained without the
 co-occurrence table (3 seeds); the ProcTHOR-10K houses come from another generator and are used for testing
 only.}\label{tab:e1rows}
 \input{tables/tab_e1_rows}
 \end{table*}
 
-The ranking survives a change of the error model and of the house generator (Table~\ref{tab:e1rows}). At $\lambda=0$
+The ranking survives more test houses, a change of the error model and a change of the house generator
+(Table~\ref{tab:e1rows}). Across the 200 test houses, the 95\% range of PPO-Conf's regret from house-to-house chance
+(house means, $1.97\,\mathrm{sd}/\sqrt{200}$) is only $\pm0.02$--0.03~m, and on 1,000 further unseen houses
+(25,000 episodes per $\rho$) PPO-Conf's regret moves by at most 0.02~m (0.01--0.61~m), the other PPO variants' by at
+most 0.10~m, and both crossovers stay in the same intervals. At $\lambda=0$
 and $\lambda=1$ both crossovers stay in the same intervals and PPO-Conf's regret changes by at most 0.02~m. Without
 the co-occurrence table, PPO-Conf reaches 0.01--0.53~m and the follower rises above the nearest-unexplored explorer
 between $\rho=0.4$ and 0.6, so the trust result does not depend on the hand-set table. On the 100 ProcTHOR-10K houses
@@ -464,22 +469,27 @@ there, which PPO-NoPrior cannot see. The map is worth most when its claim disagr
 \subsection{Calibration study (E3): must calibration match? (H3)}
 % The E3 figure (results/figures/e3_calibration) shows the same numbers as Table~\ref{tab:e3}; left out for space.
 \begin{table*}[t]\centering
-\caption{Calibration study (E3): regret in meters (mean $\pm$ 95\% t-interval over seeds) at test $\kappa=1$ and 3; last column: mean over
-$\rho$ (the $2\times2$). Bayes-calibrated plans with $\hat r=\sigma(\logit(c)/\hat\kappa)$, $\hat\kappa$ fitted at
-training $\kappa=1$ or 3 (``Bayes-cal.''); baselines have no interval.}\label{tab:e3}
+\caption{Calibration study (E3): regret in meters (mean $\pm$ 95\% t-interval over 5 seeds) at test $\kappa=0.5$, 1
+and 3; last column: mean over $\rho$ (the $3\times3$). Bayes-calibrated plans with $\hat r=\sigma(\logit(c)/\hat\kappa)$,
+$\hat\kappa$ fitted at training $\kappa=0.5$, 1 or 3 (``Bayes-cal.''); baselines have no interval.}\label{tab:e3}
 \input{tables/tab_e3}
 \end{table*}
 
-In the $2\times2$ (Table~\ref{tab:e3}) the matching cells average 0.41~m (train and test
-$\kappa=1$) and 0.50~m (both 3), and the crossed cells 0.56~m (train 3, test 1) and 0.75~m (train 1, test 3). The
-policy trained at $\kappa=3$ is clearly worse at test $\kappa=1$ only for $\rho\geq0.6$ (1.03 against 0.59~m at
-$\rho=0.8$); at $\rho\leq0.4$ the difference is 0.03--0.04~m with overlapping intervals. Bayes-nominal averages
-0.67~m at test $\kappa=3$, above the matched PPO policy (0.50~m), but it is better than both PPO policies at $\rho\leq0.4$ (0.13
-and 0.31~m against 0.22 and 0.45~m for the $\kappa=3$ policy) and worse at $\rho\geq0.6$ (0.96 and 1.27~m against
-0.53 and 0.81~m). Bayes-calibrated has zero regret when its fitted $\hat\kappa$ matches the test $\kappa$, and 0.66~m
-($\hat\kappa=1.01$, test 3) or 0.34~m ($\hat\kappa=3.02$, test 1) when it does not. H3 is supported: PPO-Conf is
-better in the matching cells, and Bayes-nominal has regret only at test $\kappa=3$. It is, however, better than both
-PPO policies there for $\rho\leq0.4$.
+The underconfident setting $\kappa=0.5$ was added after H3 was stated, so H3 is judged on the $\kappa\in\{1,3\}$
+cells and $\kappa=0.5$ is reported next to it. In the $3\times3$ (Table~\ref{tab:e3}) the matched policy has the
+lowest PPO regret at every test $\kappa$: averaged over $\rho$, 0.40~m (train and test 0.5), 0.41~m (both 1) and
+0.49~m (both 3), against 0.53--1.39~m in the six crossed cells. The cost of a mismatch grows with its size: the
+policy trained at $\kappa=0.5$ averages 0.58~m at test 1 and 1.39~m at test 3 (2.18~m at $\rho=0.6$), and the policy
+trained at $\kappa=3$ averages 0.56~m at test 1 and 0.75~m at test 0.5. The policy trained at $\kappa=3$ is clearly
+worse at test $\kappa=1$ only for $\rho\geq0.6$ (1.04 against 0.59~m at $\rho=0.8$); at $\rho\leq0.4$ the difference
+is 0.02--0.04~m. Bayes-nominal averages 0.67~m at test $\kappa=3$, above the matched PPO policy (0.49~m), but it is
+better than all PPO policies at $\rho\leq0.4$ (0.13 and 0.31~m against 0.22 and 0.44~m for the $\kappa=3$ policy) and
+worse at $\rho\geq0.6$ (0.96 and 1.27~m against 0.52 and 0.80~m). At test $\kappa=0.5$ Bayes-nominal averages only
+0.17~m and beats every PPO policy at every $\rho$, including the matched one (0.04--0.41~m against 0.19--0.57~m).
+Bayes-calibrated has zero regret when its fitted $\hat\kappa$ matches the test $\kappa$, and 0.17--1.36~m when it
+does not. H3 is supported: PPO-Conf is better in the matching cells, and Bayes-nominal has regret only when the test
+$\kappa$ differs from 1. It is, however, better than every PPO policy at test $\kappa=0.5$, and at test $\kappa=3$ for
+$\rho\leq0.4$.
 
 \subsection{Gazebo evaluation}
 \begin{table*}[t]\centering
@@ -522,7 +532,11 @@ PPO-NoPrior minus PPO-Conf gap is the value the map adds on top of commonsense. 
 on whether the claim agrees with habit than on how strong the habit is.
 
 Under a consistent overconfidence, PPO-Conf trained at $\kappa=3$ performs like a Bayes planner that knows the form of
-the miscalibration and fits $\kappa$, without being given either. Neither survives a change of $\kappa$. Bayes-nominal
+the miscalibration and fits $\kappa$, without being given either: its regret rises only from 0.41 to 0.49~m, while
+taking $c$ at face value costs 0.67~m. Under a consistent underconfidence the matched policy loses nothing (0.40~m), but
+there taking $c$ at face value is cheap (0.17~m): $\kappa=0.5$ pulls $c$ towards 0.5 without moving it across 0.5, so
+the ranking of claims is kept and few decisions change, and PPO's own gap to the optimum is larger than the cost of the
+miscalibration. Neither PPO nor the fitted planner survives a change of $\kappa$. Bayes-nominal
 wins at low $\rho$ under $\kappa=3$ most likely because $r$ is then mostly above $c^*$, overconfidence pushes $c$
 further up, and few decisions change. PPO-Conf has 0.18 and 0.39~m of regret at $\rho=0.2$ and 0.4 even with
 calibrated confidence, more than overconfidence costs the exact planner there (0.13 and 0.31~m).
@@ -549,7 +563,7 @@ confidence stays within 0.59~m of the optimum over $\rho\in[0,0.8]$ and beats ig
 and using the claim without its confidence; the blind follower and the confidence-blind policy fall behind the
 commonsense-only policy between $\rho=0.4$ and 0.6, and between 0.6 and 0.8. The learned trust switches at the
 episode-specific threshold $c^*$ on average, but as a ramp with residual distance dependence. A consistent
-overconfidence is absorbed by training, as by fitting $\kappa$, and a calibration change breaks both. The map adds
+overconfidence or underconfidence is absorbed by training, as by fitting $\kappa$, and a calibration change breaks both. The map adds
 most when it disagrees with habit, not, as hypothesized, for weak-habit targets. These results hold on unseen
 ProcTHOR-10K houses, and the same decisions execute in Gazebo with Nav2 at a 1.4\% driving overhead.
 

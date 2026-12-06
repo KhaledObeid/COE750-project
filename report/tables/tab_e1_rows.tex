@@ -3,6 +3,13 @@
 \toprule
  & $\rho=0$ & $\rho=0.2$ & $\rho=0.4$ & $\rho=0.6$ & $\rho=0.8$ \\
 \midrule
+\multicolumn{6}{l}{\emph{1,000 more test houses, same generator (Q25; evaluation only)}} \\
+\quad Nearest-unexplored & 7.88 & 5.59 & 3.87 & 2.66 & 2.59 \\
+\quad Greedy map follower & 0.00 & 0.77 & 2.01 & 3.76 & 6.75 \\
+\quad PPO-NoPrior & 7.28 $\pm$ 0.03 & 5.02 $\pm$ 0.03 & 3.04 $\pm$ 0.02 & 1.71 $\pm$ 0.02 & 1.58 $\pm$ 0.02 \\
+\quad PPO-Binary & 0.94 $\pm$ 0.05 & 0.53 $\pm$ 0.03 & 0.51 $\pm$ 0.00 & 1.09 $\pm$ 0.03 & 2.81 $\pm$ 0.06 \\
+\quad PPO-Conf & 0.01 $\pm$ 0.00 & 0.20 $\pm$ 0.01 & 0.38 $\pm$ 0.01 & 0.46 $\pm$ 0.02 & 0.61 $\pm$ 0.03 \\
+\midrule
 \multicolumn{6}{l}{\emph{$\lambda=0$ (claims follow habit; evaluation only)}} \\
 \quad Greedy map follower & 0.00 & 0.66 & 1.94 & 3.74 & 6.62 \\
 \quad PPO-NoPrior & 5.42 $\pm$ 0.10 & 3.53 $\pm$ 0.03 & 2.10 $\pm$ 0.04 & 1.30 $\pm$ 0.03 & 1.61 $\pm$ 0.04 \\

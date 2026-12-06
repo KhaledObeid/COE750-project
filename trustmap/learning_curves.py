@@ -98,23 +98,18 @@ def figure(rows):
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
     panels = ((axes[0], MAIN, "(a) main variants, 5 seeds each"),
-              (axes[1], EXTRA, "(b) extra rows, 3 seeds each (validated in their own world)"))
+              (axes[1], EXTRA, "(b) extra rows (validated in their own world)"))
     for ax, groups, title in panels:
-        final = {key: [r for r in rows if r["group"] == key][-1]["regret_m"] for key, *_ in groups}
-        lowest = min(final, key=final.get)
-        for key, label, *_, color in groups:
+        for key, label, *_, seeds, color in groups:
             pts = [r for r in rows if r["group"] == key]
             x = np.array([r["decisions"] for r in pts]) / 1e6
             y = np.array([r["regret_m"] for r in pts])
             h = np.array([r["regret_m_ci95"] for r in pts])
-            ax.plot(x, y, "-", color=color, linewidth=1.5, label=label)
+            # The final value goes into the legend (end-of-curve labels collided in panel b).
+            ax.plot(x, y, "-", color=color, linewidth=1.5,
+                    label=f"{label}, {len(seeds)} seeds: {y[-1]:.2f} m at the end")
             # The y-axis is logarithmic, so a band edge must stay above zero.
             ax.fill_between(x, np.maximum(y - h, 1e-2), y + h, color=color, alpha=0.2, linewidth=0)
-            # Direct label at the end of the curve (text in black, the line carries the color);
-            # the lowest curve of a panel is labelled below its line so labels never overlap a curve.
-            below = key == lowest
-            ax.annotate(f"{label}: {y[-1]:.2f} m", (x[-1], y[-1]), xytext=(-4, -6 if below else 5),
-                        textcoords="offset points", ha="right", va="top" if below else "bottom", fontsize=7)
         ax.set_yscale("log")
         # Plain numbers instead of powers of ten, so values can be read off the axis.
         ax.yaxis.set_major_locator(FixedLocator([0.2, 0.5, 1, 2, 5, 10]))

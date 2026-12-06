@@ -15,7 +15,7 @@ The code, the results folders and the docs use short labels. The report gives ea
 | E0 | Optimum check | Tabular Q-learning with exploring starts on 20 fixed episode setups must reach the value-iteration optimum (`trustmap/e0.py`, `results/e0/`) |
 | E1 | Main comparison | Regret of every agent and baseline on 5,000 test episodes at each ρ = 0, 0.2, 0.4, 0.6, 0.8, plus the extra rows (λ = 0 and 1, uniform placement, ProcTHOR-10K) (`e1.py`, `results/e1/`) |
 | E2 | Trust-threshold analysis | How often the first search is the claimed room, against c − c* (`e2.py`, `results/e2/`) |
-| E3 | Calibration study | PPO-Conf trained at κ = 1 and 3, each tested at κ = 1 and 3 (the 2 × 2), with Bayes-nominal and Bayes-calibrated (`e3.py`, `results/e3/`) |
+| E3 | Calibration study | PPO-Conf trained at κ = 0.5, 1 and 3, each tested at κ = 0.5, 1 and 3 (the 3 × 3; κ = 0.5 added by Q24), with Bayes-nominal and Bayes-calibrated (`e3.py`, `results/e3/`) |
 | Gazebo evaluation | — | The same decisions driven by Nav2 in Gazebo, two houses at ρ = 0.4 (`results/gazebo/`) |
 | H1 | Trust beats both extremes | PPO-Conf's regret is never above PPO-NoPrior's, while the greedy follower and PPO-Binary rise above it beyond some ρ* (tested in E1) |
 | H2 | Trust switches at c* | PPO-Conf's rate of following the claim jumps at c = c*, whatever the distance (tested in E2) |
@@ -36,7 +36,7 @@ Agents and baselines:
 Symbols:
 - **ρ (corruption)**: on average, how often the map's claim is wrong.
 - **r**: the map's true reliability in one episode, hidden from the agents.
-- **κ (calibration factor)**: distorts the displayed confidence, c = σ(κ · logit r). κ = 1 is honest and κ = 3 is overconfident.
+- **κ (calibration factor)**: distorts the displayed confidence, c = σ(κ · logit r). κ = 1 is honest, κ = 3 is overconfident (a true 0.6 is shown as 0.77) and κ = 0.5 is underconfident (a true 0.6 is shown as 0.55).
 - **c**: the displayed confidence.
 - **λ**: the chance that the claimed room is drawn uniformly instead of from habit.
 - **c***: the confidence above which the optimum searches the claimed room first.
@@ -91,13 +91,13 @@ python -m trustmap.pool                      # 1. house pools: 5,000 train / 200
 python -m trustmap.plot_house 0 1 2 3        #    look at houses (seed 0 is the development house)
 python -m trustmap.train --variant noprior --seed 0 --total-decisions 5000000 --out runs_pilot
 python -m trustmap.pilot                     #    training-length pilot (Q17a): L = 3M by the rule -> results/pilot/
-python -m trustmap.train_all --workers 7     # 2. all reported policies at L: 15 main runs + 3 at kappa 3 + 3 uniform-placement runs
-python -m trustmap.learning_curves           #    learning curves of the 21 runs from their validation curves (7d) -> results/training/
+python -m trustmap.train_all --workers 7     # 2. all reported policies at L: 15 main runs + 5 at kappa 0.5 + 5 at kappa 3 + 3 uniform-placement runs
+python -m trustmap.learning_curves           #    learning curves of the 28 runs from their validation curves (7d) -> results/training/
 python -m trustmap.e0                        # 3. E0: tabular Q-learning (exploring starts) reaches the optimum -> results/e0/
 python -m trustmap.e1                        # 4. E1 + H1/H4: main comparison across rho, uniform row,
                                              #    final-checkpoint row at rho = 0.4 (Q17b)          -> results/e1/
 python -m trustmap.e2                        # 5. E2 + H2: follow rate against each episode's c*  -> results/e2/
-python -m trustmap.e3                        # 6. E3 + H3: calibration 2 x 2 with Bayes-calibrated (fits kappa_hat first) -> results/e3/
+python -m trustmap.e3                        # 6. E3 + H3: calibration 3 x 3 with Bayes-calibrated (fits kappa_hat first) -> results/e3/
 python -m trustmap.e1 --condition lam0 lam1  #    lambda sensitivity row (evaluation only, Q10)    -> results/e1/table.csv
 python -m trustmap.h4_check                  #    H4 check (post hoc): gap by habit x claimed room  -> results/e1/h4_check.csv
 pip install prior==1.0.3                     #    ProcTHOR-10K row (no training; needs internet once to fetch the dataset):
@@ -180,7 +180,7 @@ Optimum, metrics and baselines:
 Learning and experiments:
 - `trustmap/env.py`, `trustmap/ppo.py`, `trustmap/train.py`, `trustmap/train_all.py`: Gymnasium environment with action masks, MaskablePPO settings, training (Point 7)
 - `trustmap/pilot.py`: the training-length rule applied to the PPO-NoPrior pilot (Q17a)
-- `trustmap/learning_curves.py`: learning curves of the 21 runs, validation regret against decisions trained, mean and 95% t-interval over seeds (Point 7d)
+- `trustmap/learning_curves.py`: learning curves of the 28 runs, validation regret against decisions trained, mean and 95% t-interval over seeds (Point 7d)
 - `trustmap/evaluation.py`, `trustmap/experiments.py`: paired evaluation on the fixed test set, saved records, confidence intervals (Point 9b)
 - `trustmap/e0.py` to `trustmap/e3.py`: one command per experiment (Points 8c, 9a-9d, 10a); `trustmap/evaluate.py`: quick check
 - `trustmap/h4_check.py`: H4 check, an analysis done after seeing the H4 result (DECISIONS "Two last analyses")

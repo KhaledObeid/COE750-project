@@ -1,0 +1,21 @@
+  wrote results/e3/kappa_fit.csv
+  kappa fit: training kappa 0.5 -> kappa_hat 0.5031 (19926 of 20000 episodes, seed 400000)
+  kappa fit: training kappa 1 -> kappa_hat 1.0061 (19926 of 20000 episodes, seed 400000)
+  kappa fit: training kappa 3 -> kappa_hat 3.0184 (19758 of 20000 episodes, seed 400000)
+e3/test_kappa0.5: 20 method runs x 4 rho values, 4 processes
+  saved results/e3/test_kappa0.5_rho0.2.npz
+  saved results/e3/test_kappa0.5_rho0.4.npz
+  saved results/e3/test_kappa0.5_rho0.6.npz
+  saved results/e3/test_kappa0.5_rho0.8.npz
+e3/test_kappa1: 20 method runs x 4 rho values, 4 processes
+  saved results/e3/test_kappa1_rho0.2.npz
+  saved results/e3/test_kappa1_rho0.4.npz
+  saved results/e3/test_kappa1_rho0.6.npz
+  saved results/e3/test_kappa1_rho0.8.npz
+e3/test_kappa3: 20 method runs x 4 rho values, 4 processes
+  saved results/e3/test_kappa3_rho0.2.npz
+  saved results/e3/test_kappa3_rho0.4.npz
+  saved results/e3/test_kappa3_rho0.6.npz
+  saved results/e3/test_kappa3_rho0.8.npz
+  wrote results/e3/table.csv
+  wrote results/figures/e3_calibration.pdf/.png

@@ -1,3 +1,4 @@
 training_kappa,kappa_hat,episodes_used,episodes_drawn,seed
+0.5,0.5031,19926,20000,400000
 1.0,1.0061,19926,20000,400000
 3.0,3.0184,19758,20000,400000

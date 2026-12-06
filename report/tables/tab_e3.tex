@@ -4,16 +4,29 @@
 \toprule
  & $\rho=0.2$ & $\rho=0.4$ & $\rho=0.6$ & $\rho=0.8$ & mean \\
 \midrule
+\multicolumn{6}{l}{\emph{test $\kappa=0.5$}} \\
+PPO-Conf, train $\kappa=0.5$ & 0.19 $\pm$ 0.01 & 0.39 $\pm$ 0.02 & 0.46 $\pm$ 0.04 & 0.57 $\pm$ 0.02 & 0.40 \\
+PPO-Conf, train $\kappa=1$ & 0.22 $\pm$ 0.02 & 0.43 $\pm$ 0.03 & 0.55 $\pm$ 0.02 & 0.92 $\pm$ 0.03 & 0.53 \\
+PPO-Conf, train $\kappa=3$ & 0.34 $\pm$ 0.02 & 0.47 $\pm$ 0.02 & 0.71 $\pm$ 0.04 & 1.50 $\pm$ 0.05 & 0.75 \\
+Bayes-cal., $\hat\kappa=0.50$ & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Bayes-cal., $\hat\kappa=1.01$ & 0.09 & 0.04 & 0.15 & 0.42 & 0.17 \\
+Bayes-cal., $\hat\kappa=3.02$ & 0.33 & 0.14 & 0.35 & 1.36 & 0.54 \\
+Bayes-nominal & 0.08 & 0.04 & 0.15 & 0.41 & 0.17 \\
+\midrule
 \multicolumn{6}{l}{\emph{test $\kappa=1$}} \\
+PPO-Conf, train $\kappa=0.5$ & 0.24 $\pm$ 0.01 & 0.49 $\pm$ 0.01 & 0.71 $\pm$ 0.05 & 0.88 $\pm$ 0.03 & 0.58 \\
 PPO-Conf, train $\kappa=1$ & 0.18 $\pm$ 0.00 & 0.39 $\pm$ 0.01 & 0.46 $\pm$ 0.02 & 0.59 $\pm$ 0.02 & 0.41 \\
-PPO-Conf, train $\kappa=3$ & 0.22 $\pm$ 0.03 & 0.42 $\pm$ 0.03 & 0.57 $\pm$ 0.10 & 1.03 $\pm$ 0.13 & 0.56 \\
+PPO-Conf, train $\kappa=3$ & 0.22 $\pm$ 0.01 & 0.41 $\pm$ 0.02 & 0.57 $\pm$ 0.04 & 1.04 $\pm$ 0.05 & 0.56 \\
+Bayes-cal., $\hat\kappa=0.50$ & 0.08 & 0.11 & 0.33 & 0.59 & 0.28 \\
 Bayes-cal., $\hat\kappa=1.01$ & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
 Bayes-cal., $\hat\kappa=3.02$ & 0.17 & 0.08 & 0.25 & 0.87 & 0.34 \\
 Bayes-nominal & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
 \midrule
 \multicolumn{6}{l}{\emph{test $\kappa=3$}} \\
+PPO-Conf, train $\kappa=0.5$ & 0.33 $\pm$ 0.01 & 1.10 $\pm$ 0.04 & 2.18 $\pm$ 0.08 & 1.95 $\pm$ 0.06 & 1.39 \\
 PPO-Conf, train $\kappa=1$ & 0.27 $\pm$ 0.01 & 0.66 $\pm$ 0.03 & 1.03 $\pm$ 0.05 & 1.05 $\pm$ 0.02 & 0.75 \\
-PPO-Conf, train $\kappa=3$ & 0.22 $\pm$ 0.02 & 0.45 $\pm$ 0.01 & 0.53 $\pm$ 0.06 & 0.81 $\pm$ 0.11 & 0.50 \\
+PPO-Conf, train $\kappa=3$ & 0.22 $\pm$ 0.01 & 0.44 $\pm$ 0.02 & 0.52 $\pm$ 0.03 & 0.80 $\pm$ 0.04 & 0.49 \\
+Bayes-cal., $\hat\kappa=0.50$ & 0.19 & 0.87 & 2.29 & 2.07 & 1.36 \\
 Bayes-cal., $\hat\kappa=1.01$ & 0.13 & 0.30 & 0.95 & 1.26 & 0.66 \\
 Bayes-cal., $\hat\kappa=3.02$ & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
 Bayes-nominal & 0.13 & 0.31 & 0.96 & 1.27 & 0.67 \\
