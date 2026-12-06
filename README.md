@@ -6,6 +6,68 @@ Every design decision and its reason is in `docs/DECISIONS.md`; current progress
 
 Evidence of agent behavior: 10 hand-picked Gazebo episodes of PPO-Conf with an overhead video and a side panel (what the robot is told, what is hidden from it, each decision against the optimum), for example [a success after a wrong low-confidence claim](results/demo/200000_1/video.mp4) and [a failure](results/demo/200000_11/video.mp4); the full list is in [results/demo/README.md](results/demo/README.md). 2D animation: [results/demo/demo_2d.gif](results/demo/demo_2d.gif). These are illustrations, not reported results.
 
+## Names used in this repository
+
+The code, the results folders and the docs use short labels. The report gives each one a descriptive name the first time it appears and uses the label alone after that.
+
+| Label | Descriptive name | What it is |
+|---|---|---|
+| E0 | Optimum check | Tabular Q-learning with exploring starts on 20 fixed episode setups must reach the value-iteration optimum (`trustmap/e0.py`, `results/e0/`) |
+| E1 | Main comparison | Regret of every agent and baseline on 5,000 test episodes at each ρ = 0, 0.2, 0.4, 0.6, 0.8, plus the extra rows (λ = 0 and 1, uniform placement, ProcTHOR-10K) (`e1.py`, `results/e1/`) |
+| E2 | Trust-threshold analysis | How often the first search is the claimed room, against c − c* (`e2.py`, `results/e2/`) |
+| E3 | Calibration study | PPO-Conf trained at κ = 1 and 3, each tested at κ = 1 and 3 (the 2 × 2), with Bayes-nominal and Bayes-calibrated (`e3.py`, `results/e3/`) |
+| Gazebo evaluation | — | The same decisions driven by Nav2 in Gazebo, two houses at ρ = 0.4 (`results/gazebo/`) |
+| H1 | Trust beats both extremes | PPO-Conf's regret is never above PPO-NoPrior's, while the greedy follower and PPO-Binary rise above it beyond some ρ* (tested in E1) |
+| H2 | Trust switches at c* | PPO-Conf's rate of following the claim jumps at c = c*, whatever the distance (tested in E2) |
+| H3 | Calibration must match | PPO-Conf has low regret when training and test κ match and higher regret when they differ; Bayes-nominal is hurt at test κ = 3 (tested in E3) |
+| H4 | Map helps weak habits more | The PPO-NoPrior minus PPO-Conf gap is larger for weak-habit targets (E1 split by target); the "H4 check" is an analysis done after seeing H4 |
+| C1–C3 | Contributions | C1 benchmark, C2 learned trust measured against the optimum, C3 calibration (report, Introduction) |
+
+Agents and baselines:
+- **PPO-Conf** ("confidence"): PPO that sees the claimed room and its confidence c.
+- **PPO-Binary**: sees the claimed room, with c always set to 0.
+- **PPO-NoPrior** ("no prior map"): sees no map at all, only distances, searched flags and habit weights.
+- **Random**: picks any unsearched room.
+- **Nearest-unexplored**: goes to the nearest unsearched room.
+- **Greedy map follower**: always searches the claimed room first.
+- **Bayes-nominal**: the exact optimum with c taken as the true reliability.
+- **Bayes-calibrated**: the same as Bayes-nominal, but it first fits κ from data.
+
+Symbols:
+- **ρ (corruption)**: on average, how often the map's claim is wrong.
+- **r**: the map's true reliability in one episode, hidden from the agents.
+- **κ (calibration factor)**: distorts the displayed confidence, c = σ(κ · logit r). κ = 1 is honest and κ = 3 is overconfident.
+- **c**: the displayed confidence.
+- **λ**: the chance that the claimed room is drawn uniformly instead of from habit.
+- **c***: the confidence above which the optimum searches the claimed room first.
+- **ρ***: the corruption level above which a method becomes worse than ignoring the map.
+- **L**: the training length, 3M = 3 million decisions.
+
+Metrics:
+- **Regret**: meters lost against the exact optimum, judged per decision.
+- **House-width**: the longest planned distance in a house, the unit of the reward.
+- **SPL**: success weighted by path length.
+- **First-decision success**: the first room searched holds the object.
+- **t-interval**: a 95% confidence interval from Student's t distribution over training seeds.
+- **Wilson interval**: a 95% confidence interval for a proportion.
+
+Technical abbreviations:
+- **PPO**: proximal policy optimization.
+- **MDP**: Markov decision process.
+- **GAE**: generalized advantage estimation.
+- **SB3**: Stable-Baselines3.
+- **A\***: a best-first shortest-path search.
+- **ROS 2**: Robot Operating System 2.
+- **Nav2**: the ROS 2 navigation stack.
+- **SDF**: Simulation Description Format.
+- **AMCL**: adaptive Monte Carlo localization, not used here.
+- **ProcTHOR-10K**: a public dataset of 10,000 generated houses.
+
+References to the docs:
+- **"Point 7b"**: a section of `docs/DECISIONS.md` (Points 1–11).
+- **"Q15"**: an entry in `docs/OPEN_QUESTIONS.md`.
+- **"v1"**: the earlier results at git tag `v1-1M-results`.
+
 ## Install
 
 The 2D simulator, training and experiments are pure Python on CPU and run on Ubuntu and Windows. The versions used for the reported results are pinned in `requirements.txt` and need Python 3.12 or newer (numpy 2.5.5 requires it; the results were produced with Python 3.14). Ubuntu 22.04 ships Python 3.10, so install 3.12 or newer first, for example from the deadsnakes PPA, and create the virtual environment with it.

@@ -14,6 +14,10 @@
 \graphicspath{{../results/figures/}{figures/}}
 \DeclareMathOperator{\logit}{logit}
 \DeclareMathOperator*{\argmax}{arg\,max}
+% Let two full-width floats share the top of a page, so no figure is left alone on an extra page.
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
 
 \begin{document}
 
@@ -30,13 +34,14 @@ wrong, and its confidence can be miscalibrated. We study this decision in a room
 prior map claims one of five rooms with a displayed confidence $c$, a corruption level $\rho$ sets how often the claim is
 wrong, and a calibration factor $\kappa$ distorts $c$. Because the episode generator is known, every test episode has an
 exact optimal search policy, computed by value iteration over 160 states, and learned trust is measured as expected
-decision regret against it. A PPO policy with action masking, trained on 5,000 procedurally generated houses, stays
+decision regret against it. A proximal policy optimization (PPO) policy with action masking, trained on 5,000 procedurally generated houses, stays
 within 0.59~m of the optimum for $\rho\in[0,0.8]$. It has lower regret than PPO without the map and PPO without the
 confidence at every $\rho$, and lower than a greedy map follower at every $\rho>0$. Its trust rises around the
 episode-specific confidence threshold $c^*$, but as a ramp about $\pm0.15$ wide rather than the optimum's step. A
 consistent overconfidence ($\kappa=3$) is absorbed when the policy is trained on it, and a change of $\kappa$ between
 training and test raises regret, as it does for a Bayesian planner with a fitted $\kappa$. The ranking holds on 100
-unseen ProcTHOR-10K houses, and the decisions, executed by a Nav2 stack in Gazebo, drive 1.4\% more than planned.
+unseen houses from the ProcTHOR-10K dataset, and the decisions, executed by the Nav2 navigation stack in the Gazebo
+simulator, drive 1.4\% more than planned.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -54,29 +59,32 @@ each claim, whether to go to the claimed room or to search elsewhere. Following 
 correct one wastes the map.
 
 Learned object-search policies are usually evaluated by end performance in photorealistic simulators, where the
-optimal policy is unknown. Castelo-Branco et al.~\cite{castelobranco2026} trained one DQN per scene in Habitat~3.0 on
-two scenes and list cross-scene generalization and sim-to-real transfer as open problems. Without an optimal reference,
+optimal policy is unknown. Castelo-Branco et al.~\cite{castelobranco2026} trained one deep Q-network (DQN) per scene in the
+Habitat~3.0 simulator on two scenes and list cross-scene generalization and sim-to-real transfer as open problems. Without an optimal reference,
 such an evaluation shows whether a learned policy beats heuristics, but not whether it trusts the map by the right
 amount.
 
 This paper asks: when a robot receives a semantic prior map that is wrong a known fraction of the time, and whose
-confidence values may be miscalibrated, does a PPO policy learn the right amount of trust, and how close is that trust
+confidence values may be miscalibrated, does a policy trained with proximal policy optimization (PPO)~\cite{schulman2017ppo} learn the right amount of trust, and how close is that trust
 to the optimum? The search is abstracted to room-level decisions in five-room houses. This keeps metric path lengths,
 so the trust threshold depends on distance as it does for a real robot, and makes the optimal policy of every episode
 computable exactly. Two independent parameters control the map: the corruption level $\rho$ and the calibration factor
-$\kappa$. The contributions are:
+$\kappa$. To keep later references short, the three contributions are labelled C1--C3, the four hypotheses H1--H4
+(Section~\ref{sec:hypotheses}) and the four 2D experiments E0--E3 (Table~\ref{tab:labels}); each label is given
+with a descriptive name where it is defined and used alone afterwards. The contributions are:
 \begin{itemize}
 \item \textbf{C1, benchmark.} A two-parameter world (corruption $\rho$, calibration $\kappa$) with commonsense object
 placement, procedurally generated houses and an exact optimum for every episode, released as code.
 \item \textbf{C2, learned trust measured against the optimum.} The corruption level at which a map stops being worth
-following (H1), whether the policy's trust switches at the distance-dependent threshold $c^*$ (H2), and how much the
-map adds for objects with weak and strong placement habits (H4).
+following (hypothesis H1), whether the policy's trust switches at the distance-dependent threshold $c^*$ (H2), and
+how much the map adds for objects with weak and strong placement habits (H4).
 \item \textbf{C3, calibration.} A consistent miscalibration of the map's confidence can be absorbed by learning from
 data, either by fitting $\kappa$ under the known form of the miscalibration or by PPO from rewards alone without being
 told that form or the error model; a change in calibration between training and test breaks both, and a method that
-takes $c$ at face value (Bayes-nominal) cannot absorb it (H3).
+takes $c$ at face value (Bayes-nominal, Section~\ref{sec:baselines}) cannot absorb it (H3).
 \end{itemize}
-Generalization to 100 ProcTHOR-10K houses and a Gazebo evaluation, in which the same decisions are executed by a real
+Generalization to 100 houses of ProcTHOR-10K, a public dataset of 10,000 procedurally generated
+houses~\cite{deitke2022procthor}, and an evaluation in the Gazebo robot simulator, in which the same decisions are executed by a real
 navigation stack to check that they can be carried out physically, are supporting evidence for C2.
 
 \section{Background}
@@ -89,7 +97,8 @@ sampled transitions, $Q(s,a)\leftarrow Q(s,a)+\alpha[r+\gamma\max_{a'}Q(s',a')-Q
 state--action pair keeps being visited~\cite{sutton2018rl}.
 
 \subsection{Proximal policy optimization and action masking}
-PPO~\cite{schulman2017ppo} trains a stochastic policy $\pi_\theta$ (actor) and a value estimate $V_\phi$ (critic). It
+PPO~\cite{schulman2017ppo} is a policy-gradient method: a neural network outputs the action probabilities
+directly, and each update is kept small. It trains a stochastic policy $\pi_\theta$ (actor) and a value estimate $V_\phi$ (critic). It
 maximizes the clipped surrogate
 $\mathbb E_t[\min(u_t\hat A_t,\operatorname{clip}(u_t,1-\epsilon,1+\epsilon)\hat A_t)]$, with
 $u_t=\pi_\theta(a_t\mid s_t)/\pi_{\theta_\text{old}}(a_t\mid s_t)$, which bounds the change of the policy per update.
@@ -109,7 +118,7 @@ reliably than penalizing invalid actions~\cite{huang2022closer}.
 \section{Methodology}
 \subsection{Houses}
 Houses follow the room-spec approach of ProcTHOR~\cite{deitke2022procthor} with growth-weighted
-splitting~\cite{lopes2010constrained}. A rectangular footprint with width and depth drawn from $U[8,12]$~m is cut
+splitting~\cite{lopes2010constrained}. A rectangular footprint with width and depth drawn uniformly from $[8,12]$~m is cut
 across its longer side into a public zone (kitchen, living room) and a private zone (bedroom, bathroom); each zone is
 cut into room strips with area shares set by growth weights (living 3, kitchen 2, dining 2, bedroom 2, office 1.5,
 bathroom 1). Every house has exactly five rooms: the fifth is a second bedroom (50\%), an office (25\%, private zone)
@@ -118,7 +127,7 @@ exactly one door. Houses with a room narrower than 2~m or without a valid door t
 
 Each house is rasterized into an occupancy grid with 0.10~m cells and 0.20~m walls, inflated by the robot radius of
 0.20~m. The viewpoint of a room is the free cell nearest its centre, and the planned distance $d_{jk}$ between rooms
-$j$ and $k$ is the length of the 8-connected A* path between their viewpoints, precomputed for all pairs. The largest
+$j$ and $k$ is the length of the 8-connected path found by A* (a best-first shortest-path search) between their viewpoints, precomputed for all pairs. The largest
 distance $D=\max_{j,k}d_{jk}$ averages 14.4~m (5th--95th percentile 12.1--16.2~m). Houses are drawn from pools fixed
 by generator seed: 5,000 training houses (seeds 0--4,999), 200 validation houses (from 100,000) and 200 test houses
 (from 200,000).
@@ -129,7 +138,8 @@ hand-set co-occurrence table (Table~\ref{tab:cooc}) gives a weight $w_o(\tau)\ge
 $\tau$. The habit of room $k$ is $h_k=w_o(\tau_k)/\sum_j w_o(\tau_j)$ over the rooms of the house.
 
 \begin{table}[t]\centering
-\caption{Co-occurrence weights $w_o(\tau)$ (relative, renormalized over the rooms present in each house).}\label{tab:cooc}
+\caption{Co-occurrence weights $w_o(\tau)$ (relative, renormalized over the rooms present in each house). Kit.
+kitchen, Liv. living room, Bath bathroom, Bed bedroom, Off. office, Din. dining room.}\label{tab:cooc}
 \input{tables/tab_cooccurrence}
 \end{table}
 
@@ -137,8 +147,9 @@ All randomness is drawn at reset, in this order: (1) a house from the pool; (2) 
 (3) the episode's true reliability $r\sim\mathrm{Beta}(10(1-\rho),10\rho)$ ($r=1$ if $\rho=0$) and the displayed
 confidence
 \begin{equation}
-c=\sigma(\kappa\logit r);\label{eq:kappa}
+c=\sigma(\kappa\logit r),\label{eq:kappa}
 \end{equation}
+where $\sigma(x)=1/(1+e^{-x})$ is the logistic function and $\logit r=\ln\frac{r}{1-r}$ its inverse;
 (4) the claimed room $m$: with probability $\lambda=0.5$ uniform over the five rooms, otherwise drawn from $h$; (5) the
 start room $s$, uniform over the four rooms other than $m$; (6) the object: in $m$ with probability $r$, otherwise in
 one of the three remaining rooms with probability proportional to $w_o$. The mean reliability is $1-\rho$; $\kappa=1$ is
@@ -179,8 +190,10 @@ Expected decision regret judges each decision by what was knowable when it was m
 \end{equation}
 summed over the decisions actually made. It is non-negative, zero only for optimal decisions, independent of where the
 object happened to be, and its mean equals the policy's expected cost minus the optimum's. We also report success
-rate, SPL~\cite{anderson2018evaluation} on planned distance (the shortest path is the start-to-object-room distance;
-failures score 0) and first-decision success.
+rate, success weighted by path length (SPL)~\cite{anderson2018evaluation},
+$\frac1N\sum_i S_i\,\ell_i/\max(p_i,\ell_i)$ with success $S_i\in\{0,1\}$, shortest length $\ell_i$ (here the
+start-to-object-room distance) and planned length $p_i$, and first-decision success (the first room searched holds the
+object).
 
 The trust threshold $c^*$ of an episode is the reliability above which the optimum searches the claimed room first,
 with everything else as drawn. The expected return of each of the 24 orders is affine in $r$, so the switch point is
@@ -192,20 +205,21 @@ The observation has one row per room, in an order shuffled every episode, with s
 current viewpoint, a searched flag, a claimed flag, $c$ on the claimed row (0 elsewhere), the habit $h_k$, and a
 start-room flag; 30 numbers in total. The rows identify the current room (distance 0), $S$ and $s$, which with $c$ and
 a fixed $\kappa$ is everything (\ref{eq:belief})--(\ref{eq:q}) use, so the observation is Markov. Room identities and
-room-type names are never observed. Three variants differ only by a fixed input mask: PPO-Conf sees all features,
-PPO-Binary has $c$ zeroed (it knows where the map points but not how sure it is), and PPO-NoPrior has the claimed flag
-and $c$ zeroed (a commonsense-only agent). The start-room flag is never masked.
+room-type names are never observed. Three variants differ only by a fixed input mask: PPO-Conf (``confidence'') sees all features,
+PPO-Binary has $c$ zeroed (it knows where the map points but not how sure it is), and PPO-NoPrior (``no prior map'')
+has the claimed flag and $c$ zeroed (a commonsense-only agent). The start-room flag is never masked.
 
-All variants use MaskablePPO from sb3-contrib~\cite{raffin2021sb3}: separate actor and critic networks with two hidden
+All variants use MaskablePPO from sb3-contrib, the add-on package of the Stable-Baselines3
+library~\cite{raffin2021sb3}: separate actor and critic networks with two hidden
 layers of 64 tanh units, five logits, and a mask that removes searched rooms. Settings: $\gamma=1$,
 $\lambda_\text{GAE}=1$, entropy coefficient 0.01, learning rate $3\times10^{-4}$, 8 parallel environments with 2,048
 decisions each per update (16,384), minibatch 64, 10 epochs, clip range 0.2.
 
-\subsection{Baselines}
+\subsection{Baselines}\label{sec:baselines}
 All baselines obey the same mask and cap. \emph{Random} picks uniformly among unsearched rooms.
 \emph{Nearest-unexplored} goes to the nearest unsearched room (ignores map and habit). The \emph{greedy map follower}
 searches $m$ first, then the nearest unsearched room (blind trust). \emph{Bayes-nominal} is the exact optimum with
-$r:=c$; it equals the optimum when $\kappa=1$. \emph{Bayes-calibrated}, used in E3, fits $\hat\kappa$ by maximum
+$r:=c$; it equals the optimum when $\kappa=1$. \emph{Bayes-calibrated}, used in the calibration study (E3), fits $\hat\kappa$ by maximum
 likelihood of $P(\text{claim correct}\mid c)=\sigma(\logit(c)/\hat\kappa)$, a logistic regression on $\logit(c)$ with
 no intercept, over 20,000 training-like episodes with $0<c<1$, and plans exactly with
 $\hat r=\sigma(\logit(c)/\hat\kappa)$. The fits give $\hat\kappa=1.006$ and $3.018$ at training $\kappa=1$ and 3
@@ -213,9 +227,9 @@ $\hat r=\sigma(\logit(c)/\hat\kappa)$. The fits give $\hat\kappa=1.006$ and $3.0
 
 \section{Experimental Setup}
 \subsection{Training}
-Every training episode draws $\rho\sim U[0,0.8]$; $\kappa=1$, $\lambda=0.5$ and table placement unless stated. All
-runs have the same length $L$, fixed before the main runs by a PPO-NoPrior pilot trained to 5M decisions: $L$ is the
-shortest of 2M, 3M and 5M at which the mean validation regret of the last 10 checks before $L$ is less than 0.05~m
+Every training episode draws $\rho$ uniformly from $[0,0.8]$, written $\rho\sim U[0,0.8]$; $\kappa=1$, $\lambda=0.5$ and table placement unless stated. All
+runs have the same length $L$, fixed before the main runs by a PPO-NoPrior pilot trained to 5 million (5M) decisions: $L$ is
+the shortest of 2M, 3M and 5M at which the mean validation regret of the last 10 checks before $L$ is less than 0.05~m
 below the mean of the 10 checks before them. The drop was 0.098~m at 2M and $-0.035$~m at 3M, so $L=3$M; a run stops
 after 184 rollouts (3,014,656 decisions). Every 50,000 decisions the policy is evaluated with greedy actions on 1,000
 fixed validation episodes ($\rho$ from the training range), and the checkpoint with the lowest validation regret is
@@ -223,34 +237,50 @@ tested. Regret removes the luck of the object's position, so it is the less nois
 houses come from a separate seed range, so using the true $r$ there is not test leakage. The final checkpoint is
 reported next to the selected one. There are 21 runs: 5 seeds for each of the three variants, and 3 seeds each for
 PPO-Conf trained at $\kappa=3$ and PPO-Conf trained with uniform placement (all table weights set to 1, which also
-makes the habit feature uniform). One run takes about 1.5~h on a CPU.
+makes the habit feature uniform). One run takes about 1.5~h on one processor core.
 
 \subsection{Evaluation}
-\emph{E0} runs tabular Q-learning with exploring starts on 20 fixed episode configurations: each training episode
-starts in a uniformly drawn reachable decision state with a uniformly drawn first action, then follows
-$\epsilon$-greedy ($\epsilon=0.2$) for 50,000 episodes. \emph{E1} uses 5,000 test episodes per
+\begin{table}[t]\centering
+\caption{The experiments, with the hypotheses (Section~\ref{sec:hypotheses}) each one tests.}\label{tab:labels}
+\setlength{\tabcolsep}{3pt}\small
+\begin{tabular}{@{}llp{0.52\columnwidth}@{}}
+\toprule
+Label & Name & Question \\
+\midrule
+E0 & Optimum check & Does tabular Q-learning reach the optimum? \\
+E1 & Main comparison & Regret of every method across $\rho$ (H1, H4) \\
+E2 & Trust-threshold analysis & Does PPO follow the claim from $c^*$ on? (H2) \\
+E3 & Calibration study & Train and test at $\kappa=1$ and 3 (H3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+The \emph{optimum check (E0)} runs tabular Q-learning with exploring starts on 20 fixed episode configurations: each
+training episode starts in a uniformly drawn reachable decision state with a uniformly drawn first action, then follows
+$\epsilon$-greedy ($\epsilon=0.2$) for 50,000 episodes. The \emph{main comparison (E1)} uses 5,000 test episodes per
 $\rho\in\{0,0.2,0.4,0.6,0.8\}$, 25 per test house, identical for every method and seed (paired evaluation), with greedy
 actions. Extra E1 rows: the main policies tested at $\lambda=0$ (claims follow habit) and $\lambda=1$ (uniform claims)
 without retraining; the uniform-placement policies; and 100 five-room ProcTHOR-10K houses converted to the same grid,
-walls, viewpoints and placement rules (25 episodes per house and $\rho$, no training). \emph{E2} pools the E1 episodes
-at $\kappa=1$ (where $c=r$) over all $\rho$, bins them by $c-c^*$ in 0.05-wide bins (bins with fewer than 30 episodes
-are omitted), and reports the rate at which the first search is the claimed room. \emph{E3} tests PPO-Conf trained at
-$\kappa\in\{1,3\}$ at $\kappa\in\{1,3\}$ for $\rho\in\{0.2,\dots,0.8\}$ ($\rho=0$ gives $c=1$ for every $\kappa$).
-\emph{H4} splits the E1 records by habit group and pairs PPO-NoPrior seed $k$ with PPO-Conf seed $k$.
+walls, viewpoints and placement rules (25 episodes per house and $\rho$, no training). The \emph{trust-threshold
+analysis (E2)} pools the E1 episodes at $\kappa=1$ (where $c=r$) over all $\rho$, bins them by $c-c^*$ in 0.05-wide
+bins (bins with fewer than 30 episodes are omitted), and reports the rate at which the first search is the claimed
+room. The \emph{calibration study (E3)} tests PPO-Conf trained at $\kappa\in\{1,3\}$ at $\kappa\in\{1,3\}$ for
+$\rho\in\{0.2,\dots,0.8\}$ ($\rho=0$ gives $c=1$ for every $\kappa$). The habit-strength hypothesis H4 is tested by
+splitting the E1 records by habit group and pairing PPO-NoPrior seed $k$ with PPO-Conf seed $k$.
 
 \subsection{Gazebo}
-Test houses 200,000 and 200,001 were exported to Gazebo Fortress as SDF worlds with 1.0~m walls and run with ROS~2
-Humble and Nav2 (NavFn global planner, DWB controller, 0.10~m costmap, 0.45~m inflation radius, 0.10~m goal tolerance,
+Test houses 200,000 and 200,001 were exported to Gazebo Fortress as Simulation Description Format (SDF) worlds with
+1.0~m walls and run with Robot Operating System~2 (ROS~2) Humble and its navigation stack, Nav2 (NavFn global
+planner, DWB dynamic-window local controller, 0.10~m costmap, 0.45~m inflation radius, 0.10~m goal tolerance,
 0.30~m/s maximum speed, 120~s per goal). The robot is a differential-drive base of radius 0.20~m with a lidar. Its pose
-comes from ground-truth odometry (no AMCL), so the end-to-end row measures planning and control, not localization.
+comes from ground-truth odometry (no adaptive Monte Carlo localization, AMCL), so the end-to-end row measures planning and control, not localization.
 Two policies run at $\rho=0.4$: PPO-Conf (the seed with the median validation regret) and the greedy map follower,
 on 50 episodes per house (E1 episodes 1--25 and 25 additional episodes), 100 per policy. A failed Nav2 goal is retried
 once; after a second failure the robot is placed at the viewpoint and the failure counts only in the end-to-end row.
 The decision row uses planned distance; the end-to-end row uses driven distance, and end-to-end success requires
 decision success, no Nav2 failure, and detection by the virtual camera from the robot's true pose.
 
-\subsection{Statistics and hypotheses}
-PPO results are the mean over training seeds with a 95\% t-interval~\cite{agarwal2021precipice}. Baselines have no
+\subsection{Statistics and hypotheses}\label{sec:hypotheses}
+PPO results are the mean over training seeds with a 95\% confidence interval from Student's $t$ distribution (t-interval)~\cite{agarwal2021precipice}. Baselines have no
 interval because they are fixed rules evaluated on the same paired test episodes, so they have no seed variation. The
 intervals are descriptive (spread over training seeds), not a corrected family of formal tests; the hypotheses are
 judged on patterns that repeat across $\rho$ values and test sets, not on single comparisons. For H4, the per-seed
@@ -259,18 +289,19 @@ same episode stream, so pairing cancels shared luck. Gazebo proportions are give
 intervals, which cover episode-to-episode chance only, since one policy seed runs in Gazebo. The hypotheses, stated in
 regret (lower is better), were fixed before the experiments:
 \begin{itemize}
-\item \textbf{H1} (E1): PPO-Conf's regret is never above PPO-NoPrior's, while the greedy follower and PPO-Binary rise
+\item \textbf{H1, trust beats both extremes} (E1): PPO-Conf's regret is never above PPO-NoPrior's, while the greedy follower and PPO-Binary rise
 above PPO-NoPrior's regret beyond some $\rho^*$.
-\item \textbf{H2} (E2): PPO-Conf's rate of searching the claimed room first jumps at $c-c^*\approx0$, whatever the
+\item \textbf{H2, trust switches at $c^*$} (E2): PPO-Conf's rate of searching the claimed room first jumps at $c-c^*\approx0$, whatever the
 distance, unlike PPO-Binary (flat) and the greedy follower (always 1).
-\item \textbf{H3} (E3): PPO-Conf has low regret when training and test $\kappa$ match and higher regret when they
+\item \textbf{H3, calibration must match} (E3): PPO-Conf has low regret when training and test $\kappa$ match and higher regret when they
 differ, while Bayes-nominal has higher regret whenever the test $\kappa$ is 3.
-\item \textbf{H4} (E1 by target): PPO-NoPrior's minus PPO-Conf's regret is larger for weak-habit targets than for
+\item \textbf{H4, map helps weak habits more} (E1 by target): PPO-NoPrior's minus PPO-Conf's regret is larger for weak-habit targets than for
 strong-habit targets.
 \end{itemize}
+Here $\rho^*$ is the crossover corruption level, the $\rho$ above which a method's regret exceeds PPO-NoPrior's.
 
 \section{Results}
-\subsection{Training and E0}
+\subsection{Training and the optimum check (E0)}
 Fig.~\ref{fig:learning} shows the validation curves. Most of the improvement occurs in the first 0.5M decisions; at
 3M the mean validation regret is 0.34~m for PPO-Conf, 0.91~m for PPO-Binary and 3.53~m for PPO-NoPrior.
 Checkpoint selection does not change the results: at $\rho=0.4$ the final checkpoint differs from the selected one by
@@ -291,23 +322,23 @@ and with the final checkpoint, mean $\pm$ 95\% t-interval over 5 seeds; last col
 In E0 (Fig.~\ref{fig:e0}), after 50,000 episodes the largest $|Q-Q^*|$ over all state--action pairs is
 $0.029\pm0.005$ house-widths (worst configuration 0.063). The greedy action of $Q$ agrees with the optimum in 0.982 of
 all decision states, and in 0.991 with a 0.01 house-width tie tolerance; the first room agrees in 19 of 20
-configurations, the exception being a near-tie (gap 0.017). Value iteration is therefore the optimum that tabular RL
+configurations, the exception being a near-tie (gap 0.017). Value iteration is therefore the optimum that tabular reinforcement learning
 converges to when the state is enumerable; what PPO adds is generalization across houses and confidence values.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{e0_qlearning}
-\caption{E0: tabular Q-learning with exploring starts against value iteration, 20 configurations (mean and 95\%
+\caption{Optimum check (E0): tabular Q-learning with exploring starts against value iteration, 20 configurations (mean and 95\%
 interval).}\label{fig:e0}
 \end{figure}
 
-\subsection{E1: when does the map stop being worth following? (H1)}
+\subsection{Main comparison (E1): when does the map stop being worth following? (H1)}
 \begin{figure*}[t]\centering
 \includegraphics[width=0.8\textwidth]{e1_regret}
-\caption{E1: regret above the exact optimum and success rate against the corruption level $\rho$ (5,000 test episodes
+\caption{Main comparison (E1): regret above the exact optimum and success rate against the corruption level $\rho$ (5,000 test episodes
 per $\rho$; bands are 95\% t-intervals over seeds).}\label{fig:e1}
 \end{figure*}
 \begin{table*}[t]\centering
-\caption{E1 main comparison ($\kappa=1$, $\lambda=0.5$, table placement; 5,000 test episodes per $\rho$). Regret in
+\caption{Main comparison (E1; $\kappa=1$, $\lambda=0.5$, table placement; 5,000 test episodes per $\rho$). Regret in
 meters above the exact optimum and success rate, mean $\pm$ 95\% t-interval over training seeds (5 per PPO variant).
 Baselines have no interval: they are fixed rules evaluated on the same paired test episodes, so they have no seed
 variation.}\label{tab:e1}
@@ -326,7 +357,7 @@ follower, because the optimum often first searches a room that lies on the way t
 ties are broken by room index, so the optimum's first-decision success is 0.977 with zero regret.)
 
 \begin{table*}[t]\centering
-\caption{Extra E1 rows: regret in meters (mean $\pm$ 95\% t-interval over seeds). The $\lambda$ rows test the main
+\caption{Extra rows of the main comparison (E1): regret in meters (mean $\pm$ 95\% t-interval over seeds). The $\lambda$ rows test the main
 policies under a different claim model without retraining; the uniform-placement policies are trained without the
 co-occurrence table (3 seeds); the ProcTHOR-10K houses come from another generator and are used for testing
 only.}\label{tab:e1rows}
@@ -339,10 +370,15 @@ the co-occurrence table, PPO-Conf reaches 0.01--0.53~m and the follower rises ab
 between $\rho=0.4$ and 0.6, so the trust result does not depend on the hand-set table. On the 100 ProcTHOR-10K houses
 PPO-Conf has 0.02--0.74~m of regret, and both crossovers fall in the same intervals as in E1. H1 is supported.
 
-\subsection{E2: does trust switch at $c^*$? (H2)}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{h4_habit_gap}
+\caption{Habit-strength hypothesis (H4): regret of PPO-NoPrior minus PPO-Conf by habit group; paired t-interval over the 5 seed
+pairs.}\label{fig:h4}
+\end{figure}
+\subsection{Trust-threshold analysis (E2): does trust switch at $c^*$? (H2)}
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{e2_trust}
-\caption{E2: rate at which the first search is the claimed room. (a) Against $c-c^*$, pooled over the E1 episodes at
+\caption{Trust-threshold analysis (E2): rate at which the first search is the claimed room. (a) Against $c-c^*$, pooled over the E1 episodes at
 $\kappa=1$; (b) PPO-Conf split at the median distance to the claimed room; (c) against $c$. 25,000 episodes, of which
 1,911 have no $c^*$ and are omitted from (a) and (b); 95\% intervals over seeds.}\label{fig:e2}
 \end{figure*}
@@ -358,13 +394,8 @@ curve against $c-c^*$ cannot be flat. The follower is at 1 throughout. H2 is par
 $c^*$ on average, but not sharply and not fully independent of distance.
 
 \subsection{Value of the map by habit strength (H4)}
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{h4_habit_gap}
-\caption{H4: regret of PPO-NoPrior minus PPO-Conf by habit group; paired t-interval over the 5 seed
-pairs.}\label{fig:h4}
-\end{figure}
 \begin{figure*}[t]\centering
-\includegraphics[width=0.8\textwidth]{h4_check}
+\includegraphics[width=0.7\textwidth]{h4_check}
 \caption{H4 check, an analysis done after seeing the H4 result: the gap of Fig.~\ref{fig:h4} split by whether the
 claim names a room tied for the target's highest habit weight in that house.}\label{fig:h4check}
 \end{figure*}
@@ -381,12 +412,12 @@ strong-habit episodes and in 34\% of weak-habit episodes, partly because weak-ha
 0.63~m for weak ones: a low-confidence claim on a strong habit room tells PPO-Conf that the object is probably not
 there, which PPO-NoPrior cannot see. The map is worth most when its claim disagrees with habit, for both groups.
 
-\subsection{E3: calibration (H3)}
+\subsection{Calibration study (E3): must calibration match? (H3)}
 % The E3 figure (results/figures/e3_calibration) shows the same numbers as Table~\ref{tab:e3}; left out for space.
 \begin{table*}[t]\centering
-\caption{E3: regret in meters (mean $\pm$ 95\% t-interval over seeds) at test $\kappa=1$ and 3; last column: mean over
+\caption{Calibration study (E3): regret in meters (mean $\pm$ 95\% t-interval over seeds) at test $\kappa=1$ and 3; last column: mean over
 $\rho$ (the $2\times2$). Bayes-calibrated plans with $\hat r=\sigma(\logit(c)/\hat\kappa)$, $\hat\kappa$ fitted at
-training $\kappa=1$ or 3; baselines have no interval.}\label{tab:e3}
+training $\kappa=1$ or 3 (``Bayes-cal.''); baselines have no interval.}\label{tab:e3}
 \input{tables/tab_e3}
 \end{table*}
 
@@ -404,8 +435,8 @@ PPO policies there for $\rho\leq0.4$.
 \subsection{Gazebo evaluation}
 \begin{table*}[t]\centering
 \caption{Gazebo: the same decisions executed by a real navigation stack (houses 200,000 and 200,001, $\rho=0.4$, 100
-episodes per policy, 50 per house). Decision row on planned distance; end-to-end row on driven distance. Proportions
-are given with their raw count and a Wilson 95\% interval, which covers episode-to-episode chance only, since one
+episodes per policy, 50 per house). Decision row on planned distance; end-to-end row on driven distance. SPL: success weighted by path length.
+Proportions are given with their raw count and a Wilson 95\% interval, which covers episode-to-episode chance only, since one
 policy seed runs in Gazebo.}\label{tab:gazebo}
 \input{tables/tab_gazebo}
 \end{table*}
