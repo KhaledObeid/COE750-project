@@ -1,4 +1,4 @@
-"""Learning curves of the 21 trained runs (Point 7d): validation regret against decisions trained.
+"""Learning curves of the 28 trained runs (Point 7d): validation regret against decisions trained.
 
     python -m trustmap.learning_curves
 
@@ -13,9 +13,10 @@ the mean over seeds and a 95% t-interval from the seed results, the same
 interval as every other result (9b, experiments.t_interval).
 
   (a) the three main variants (kappa 1, lambda 0.5, table placement), 5 seeds each
-  (b) the two extra rows, 3 seeds each: PPO-Conf trained at kappa 3 and PPO-Conf
-      trained with uniform placement. Each is validated in its own world (its own
-      kappa or placement, Q7), so its curve is not on the same footing as (a).
+  (b) the extra rows: PPO-Conf trained at kappa 0.5 and at kappa 3 (5 seeds each,
+      Q24) and PPO-Conf trained with uniform placement (3 seeds). Each is
+      validated in its own world (its own kappa or placement, Q7), so its curve
+      is not on the same footing as (a).
 
 Outputs: results/training/learning_curves.csv and results/figures/learning_curves.
 """
@@ -32,14 +33,16 @@ FIELDS = ("regret_m", "success")  # columns of validation_curve.csv that are sum
 # (key, label, variant key, kappa, placement, seeds). Colors are fixed per group,
 # never cycled: PPO-Conf blue and PPO-Binary orange as in the E2 and E3 figures.
 # Each panel's colors were checked for color-blind separation (OKLab delta E,
-# Machado 2009 simulation): (a) at least 19.8 between any two, (b) 17.2.
+# Machado 2009 simulation): (a) at least 19.8 between any two, (b) 17.2 before the
+# kappa-0.5 group (purple, Q24) was added; that color was not re-checked.
 MAIN = (
     ("ppo_conf", "PPO-Conf", "conf", 1.0, "table", range(5), "#1f77b4"),
     ("ppo_binary", "PPO-Binary", "binary", 1.0, "table", range(5), "#ff7f0e"),
     ("ppo_noprior", "PPO-NoPrior", "noprior", 1.0, "table", range(5), "#17becf"),
 )
 EXTRA = (
-    ("ppo_conf_kappa3", "PPO-Conf, trained at kappa 3", "conf", 3.0, "table", range(3), "#2ca02c"),
+    ("ppo_conf_kappa0.5", "PPO-Conf, trained at kappa 0.5", "conf", 0.5, "table", range(5), "#9467bd"),
+    ("ppo_conf_kappa3", "PPO-Conf, trained at kappa 3", "conf", 3.0, "table", range(5), "#2ca02c"),
     ("ppo_conf_uniform", "PPO-Conf, uniform placement", "conf", 1.0, "uniform", range(3), "#e377c2"),
 )
 

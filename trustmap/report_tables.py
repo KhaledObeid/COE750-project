@@ -13,9 +13,10 @@ are in those captions.
 
 Tables:
   tab_e1.tex        E1 main condition: regret (m, mean +- 95% CI over seeds) and success per method and rho
-  tab_e1_rows.tex   extra E1 rows: lambda 0 and 1 (Q10a), uniform placement (Q10b), ProcTHOR-10K (no training)
+  tab_e1_rows.tex   extra E1 rows: 1,000 more test houses (Q25), lambda 0 and 1 (Q10a), uniform placement (Q10b),
+                    ProcTHOR-10K (no training)
   tab_checkpoint.tex  E1 at rho = 0.4 with the selected and the final checkpoint (Q17b)
-  tab_e3.tex        E3: regret per train kappa, test kappa and rho, and the 2 x 2 means over rho,
+  tab_e3.tex        E3: regret per train kappa, test kappa and rho, and the 3 x 3 means over rho (Q24),
                     with Bayes-calibrated and its fitted kappa_hat (Q16)
   tab_gazebo.tex    Gazebo 9e: decision row and end-to-end row per policy, every proportion with its
                     raw count and Wilson 95% interval (Q18b)
@@ -82,6 +83,9 @@ def table_e1_rows():
     e1 = read(RES / "e1" / "table.csv")
     pt = read(RES / "procthor" / "table.csv")
     groups = [
+        ("1,000 more test houses, same generator (Q25; evaluation only)",
+         [r for r in e1 if r["condition"] == "extra_houses"],
+         ("Nearest-unexplored", "Greedy map follower", "PPO-NoPrior", "PPO-Binary", "PPO-Conf")),
         (r"$\lambda=0$ (claims follow habit; evaluation only)", [r for r in e1 if r["condition"] == "lam0"],
          ("Greedy map follower", "PPO-NoPrior", "PPO-Binary", "PPO-Conf")),
         (r"$\lambda=1$ (claims uniform; evaluation only)", [r for r in e1 if r["condition"] == "lam1"],
@@ -93,6 +97,8 @@ def table_e1_rows():
     ]
     lines = [r"\begin{tabular}{l" + "c" * len(RHOS) + "}", r"\toprule", r" & " + rho_header() + r" \\"]
     for title, rows, methods in groups:
+        if not rows:
+            continue  # a row whose results do not exist yet (for example before Q25 is run)
         by = {(r["method"], rho_key(r["rho"])): r for r in rows}
         lines += [r"\midrule", r"\multicolumn{" + str(len(RHOS) + 1) + r"}{l}{\emph{" + title + r"}} \\"]
         for m in methods:
@@ -119,13 +125,14 @@ def table_e3():
     rhos = sorted({rho_key(r["rho"]) for r in rows})
     by = {(r["test_kappa"], r["method"], rho_key(r["rho"])): r for r in rows}
     fits = {f"{float(f['training_kappa']):g}": float(f["kappa_hat"]) for f in read(RES / "e3" / "kappa_fit.csv")}
-    methods = ("PPO-Conf trained kappa 1", "PPO-Conf trained kappa 3", "Bayes-calibrated fitted at kappa 1",
-               "Bayes-calibrated fitted at kappa 3", "Bayes-nominal")
-    labels = {"PPO-Conf trained kappa 1": r"PPO-Conf, train $\kappa=1$",
-              "PPO-Conf trained kappa 3": r"PPO-Conf, train $\kappa=3$",
-              "Bayes-calibrated fitted at kappa 1": r"Bayes-cal., $\hat\kappa=" + f"{fits['1']:.2f}" + "$",
-              "Bayes-calibrated fitted at kappa 3": r"Bayes-cal., $\hat\kappa=" + f"{fits['3']:.2f}" + "$",
-              "Bayes-nominal": "Bayes-nominal"}
+    kappas = sorted(fits, key=float)  # training kappas (Q24: 0.5, 1, 3)
+    methods = [f"PPO-Conf trained kappa {k}" for k in kappas]
+    methods += [f"Bayes-calibrated fitted at kappa {k}" for k in kappas] + ["Bayes-nominal"]
+    labels = {f"PPO-Conf trained kappa {k}": r"PPO-Conf, train $\kappa=" + k + "$" for k in kappas}
+    labels.update({f"Bayes-calibrated fitted at kappa {k}": r"Bayes-cal., $\hat\kappa=" + f"{fits[k]:.2f}" + "$"
+                   for k in kappas})
+    labels["Bayes-nominal"] = "Bayes-nominal"
+    methods = [m for m in methods if any(key[1] == m for key in by)]
     tests = sorted({r["test_kappa"] for r in rows}, key=float)
     lines = [r"\setlength{\tabcolsep}{3pt}\small",
              r"\begin{tabular}{l" + "c" * (len(rhos) + 1) + "}", r"\toprule",

@@ -1,20 +1,26 @@
-"""E3: calibration study, the 2 x 2 of Point 9d, for H3.
+"""E3: calibration study (Point 9d, extended to 3 x 3 by Q24), for H3.
 
     python -m trustmap.e3                    # evaluate, then write the table and figure
     python -m trustmap.e3 --figures-only
 
-PPO-Conf trained at kappa 1 (5 seeds) and at kappa 3 (3 seeds) are each tested
-at kappa 1 and kappa 3; Bayes-nominal (which takes c at face value) is tested
-at both. Bayes-calibrated (Q16) is the same planner with c corrected by a
-kappa_hat fitted on 20,000 training-like episodes (calibration.py), one fit
-at training kappa 1 and one at training kappa 3, each tested at both kappas;
-the fits (kappa_hat, episodes used, seed) go to results/e3/kappa_fit.csv. rho in {0.2, 0.4, 0.6, 0.8}: at rho = 0 every map shows c = 1 whatever
-kappa is, so it is left out. The matching cells (train kappa = test kappa)
-show absorption of a consistently dishonest confidence; the crossed cells
-show what happens when the dishonesty changes.
+PPO-Conf trained at kappa 0.5, 1 and 3 (5 seeds each) is tested at kappa 0.5,
+1 and 3. kappa scales the odds of the true reliability r when the map shows
+its confidence, c = sigmoid(kappa * logit(r)): kappa = 1 is an honest map,
+kappa = 3 an overconfident one (a true 0.6 is shown as 0.77) and kappa = 0.5
+an underconfident one (a true 0.6 is shown as 0.55). The locked 9d design was
+the 2 x 2 of kappa 1 and 3; Q24 (Khaled, 2026-12-06) added kappa 0.5.
 
-Fallback (Point 1, 9d): if the kappa-3 runs do not exist, the table and figure
-contain only the kappa-1 policy tested at kappa 1 and 3 (evaluation-only E3).
+Bayes-nominal (which takes c at face value) is tested at every kappa.
+Bayes-calibrated (Q16) is the same planner with c corrected by a kappa_hat
+fitted on 20,000 training-like episodes (calibration.py), one fit per training
+kappa, each tested at every kappa; the fits (kappa_hat, episodes used, seed)
+go to results/e3/kappa_fit.csv. rho in {0.2, 0.4, 0.6, 0.8}: at rho = 0 every
+map shows c = 1 whatever kappa is, so it is left out. The matching cells
+(train kappa = test kappa) show absorption of a consistently dishonest
+confidence; the crossed cells show what happens when the dishonesty changes.
+
+Missing training runs are skipped (ppo_methods), so the table and figure
+contain whatever has been trained.
 Outputs: results/e3/table.csv, results/e3/kappa_fit.csv, results/figures/e3_calibration.
 """
 
@@ -37,21 +43,33 @@ from trustmap.experiments import (
 )
 
 RHOS = (0.2, 0.4, 0.6, 0.8)
-TEST_CONDITIONS = (Condition("test_kappa1", kappa=1.0), Condition("test_kappa3", kappa=3.0))
-LABELS = {"ppo_conf_train1": "PPO-Conf trained kappa 1", "ppo_conf_train3": "PPO-Conf trained kappa 3",
-          "bayes_calibrated_train1": "Bayes-calibrated fitted at kappa 1",
-          "bayes_calibrated_train3": "Bayes-calibrated fitted at kappa 3",
+KAPPAS = (0.5, 1.0, 3.0)  # training kappas and test kappas (Q24)
+SEEDS = range(5)
+TEST_CONDITIONS = tuple(Condition(f"test_kappa{k:g}", kappa=k) for k in KAPPAS)
+
+
+def ppo_label(kappa):
+    return f"PPO-Conf trained kappa {kappa:g}"
+
+
+def calibrated_label(kappa):
+    return f"Bayes-calibrated fitted at kappa {kappa:g}"
+
+
+# method key -> label, in table order
+LABELS = {**{f"ppo_conf_train{k:g}": ppo_label(k) for k in KAPPAS},
+          **{f"bayes_calibrated_train{k:g}": calibrated_label(k) for k in KAPPAS},
           "bayes_nominal": "Bayes-nominal", "optimum": "Optimum"}
 FIT_PATH = RESULTS_DIR / "e3" / "kappa_fit.csv"
 
 
 def kappa_fits():
-    """Fit kappa_hat at training kappa 1 and 3 (Q16) and write them to results/e3/kappa_fit.csv."""
+    """Fit kappa_hat at every training kappa (Q16, Q24) and write them to results/e3/kappa_fit.csv."""
     from trustmap.calibration import fit_kappa
     from trustmap.pool import load_pool
 
     houses = load_pool("train")
-    fits = [fit_kappa(houses, kappa) for kappa in (1.0, 3.0)]
+    fits = [fit_kappa(houses, kappa) for kappa in KAPPAS]
     write_csv(FIT_PATH, [{"training_kappa": f.training_kappa, "kappa_hat": round(f.kappa_hat, 4),
                           "episodes_used": f.episodes_used, "episodes_drawn": f.episodes_drawn,
                           "seed": f.seed} for f in fits])
@@ -62,14 +80,12 @@ def kappa_fits():
 
 
 def methods(fits):
-    return [
-        *ppo_methods("ppo_conf_train1", LABELS["ppo_conf_train1"], "conf", range(5), kappa=1.0),
-        *ppo_methods("ppo_conf_train3", LABELS["ppo_conf_train3"], "conf", range(3), kappa=3.0),
-        Method("bayes_calibrated_train1", LABELS["bayes_calibrated_train1"], kappa_hat=fits[1.0]),
-        Method("bayes_calibrated_train3", LABELS["bayes_calibrated_train3"], kappa_hat=fits[3.0]),
-        Method("bayes_nominal", "Bayes-nominal"),
-        OPTIMUM,
-    ]
+    out = []
+    for k in KAPPAS:
+        out += ppo_methods(f"ppo_conf_train{k:g}", ppo_label(k), "conf", SEEDS, kappa=k)
+    for k in KAPPAS:
+        out.append(Method(f"bayes_calibrated_train{k:g}", calibrated_label(k), kappa_hat=fits[k]))
+    return out + [Method("bayes_nominal", "Bayes-nominal"), OPTIMUM]
 
 
 def table_rows():
@@ -97,25 +113,32 @@ def figure(rows):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
-    for ax, kappa in zip(axes, (1.0, 3.0)):
-        for label in ("PPO-Conf trained kappa 1", "PPO-Conf trained kappa 3", "Bayes-nominal",
-                      LABELS["bayes_calibrated_train1"], LABELS["bayes_calibrated_train3"]):
+    # One panel per test kappa. Colour = training kappa (the same colour for the
+    # PPO policy and the Bayes-calibrated fit at that kappa), solid = PPO-Conf,
+    # dotted = Bayes-calibrated, dashed grey = Bayes-nominal.
+    colours = {0.5: "tab:green", 1.0: "tab:blue", 3.0: "tab:red"}
+    fig, axes = plt.subplots(1, len(KAPPAS), figsize=(13, 3.8), sharey=True)
+    for ax, kappa in zip(axes, KAPPAS):
+        series = [(ppo_label(k), "-o", colours[k]) for k in KAPPAS]
+        series += [(calibrated_label(k), ":^", colours[k]) for k in KAPPAS]
+        series += [("Bayes-nominal", "--s", "grey")]
+        for label, style, colour in series:
             pts = [r for r in rows if r["test_kappa"] == kappa and r["method"] == label]
             if not pts:
                 continue
             x = np.array([r["rho"] for r in pts])
             y = np.array([r["regret_m"] for r in pts])
             h = np.array([r["regret_m_ci95"] for r in pts])
-            style = "-o" if label.startswith("PPO") else ":^" if label.startswith("Bayes-cal") else "--s"
-            line, = ax.plot(x, y, style, markersize=4, label=label)
+            ax.plot(x, y, style, color=colour, markersize=4, label=label)
             if h.any():
-                ax.fill_between(x, y - h, y + h, color=line.get_color(), alpha=0.2)
+                ax.fill_between(x, y - h, y + h, color=colour, alpha=0.2)
         ax.set_title(f"tested at kappa = {kappa:g}", fontsize=10)
         ax.set_xlabel("corruption level rho")
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("decision regret (m)")
-    axes[0].legend(fontsize=8)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.14, 1, 1))
     save_figure(fig, "e3_calibration")
     plt.close(fig)
 

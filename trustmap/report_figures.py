@@ -14,7 +14,7 @@ Writes PDF (for LaTeX) and PNG (preview) into results/figures/:
                    and which columns each PPO variant sees
   fig_map          how the map is made wrong: the distribution of the true
                    reliability r for each rho, and the displayed confidence c
-                   against r for kappa = 1 and 3 (the values E3 uses)
+                   against r for kappa = 0.5, 1 and 3 (the values E3 uses, Q24)
   fig_demo         the last frame of one hand-picked Gazebo demo video (house
                    200,002, episode 1): overhead view and the decision panel,
                    with the robot's driven trail drawn in from all frames.
@@ -273,12 +273,13 @@ def fig_map():
     a.legend(frameon=False, handlelength=1.2, loc="upper center", ncol=2, columnspacing=0.8)
     a.set_ylim(0, 5.4)
     a.set_yticks([0, 2, 4])
-    for kappa, style, label in ((1.0, "-", "$\\kappa$ = 1, calibrated"), (3.0, "--", "$\\kappa$ = 3, overconfident")):
+    for kappa, style, label in ((0.5, ":", "$\\kappa$ = 0.5"), (1.0, "-", "$\\kappa$ = 1"),
+                                (3.0, "--", "$\\kappa$ = 3")):
         b.plot(r, [displayed_confidence(x, kappa) for x in r], style, color="black", lw=1.0, label=label)
     b.set_xlabel("true reliability $r$")
     b.set_ylabel("displayed confidence $c$")
     b.set_title("(b) $c=\\sigma(\\kappa\\,$logit$\\,r)$")
-    b.legend(frameon=False, handlelength=1.6, loc="upper left", fontsize=5.5, borderaxespad=0.1)
+    b.legend(frameon=False, handlelength=1.4, loc="upper left", fontsize=5.5, borderaxespad=0.1)
     b.set_aspect("equal")
     for ax in (a, b):
         ax.set_xlim(0, 1)

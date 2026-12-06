@@ -6,9 +6,25 @@ Format for each entry: date, file and function affected, the question, the optio
 
 ## Open
 
-None. Q22 and Q23 were decided by Khaled directly in Claude Code sessions and are listed first under Resolved until DECISIONS.md records them.
+None. Q22, Q23, Q24 and Q25 were decided by Khaled directly in Claude Code sessions and are listed first under Resolved until DECISIONS.md records them.
 
 ## Resolved
+
+### Q25 (2026-12-06): a larger test set of houses (Points 3a, 9b)
+
+- Affects: `trustmap/house.py` `POOL_SEEDS` (new pool `test_extra`), `trustmap/experiments.py` `Condition.pool`, `trustmap/e1.py` `CONDITIONS["extra_houses"]`, `trustmap/report_tables.py` `table_e1_rows`, `report/main.tex`.
+- Question (Khaled, 2026-12-06): "could we increase the tests? I don't think 200 is enough to generalize." 3a fixes 200 test houses and 9b 25 episodes per house.
+- Finding: the house-to-house 95% range of the E1 numbers (mean of each house's 25 episodes, seed-averaged, 1.97 × sd / √200) is ±0.02–0.03 m for PPO-Conf's regret, and the closest H1 gap (PPO-Binary − PPO-Conf at ρ = 0.4, 0.14 ± 0.03 m) is about four times its range, so 200 houses already pin down the results for this generator; houses from another generator are the ProcTHOR row.
+- Options: (A) one extra E1 row on 1,000 more unseen houses (seeds 200,200–201,199, same generator, 25 episodes each, every ρ, main policies and baselines), evaluation only, every other number unchanged, plus one sentence with the house-level ranges; (B) replace the test set with 1,000 houses and rerun every experiment; (C) only the sentence.
+- Decided by Khaled in the Claude Code session of 2026-12-06: (A). To be recorded in DECISIONS.md by the RL chat.
+
+### Q24 (2026-12-06): training PPO-Conf at κ = 0.5, E3 as a 3 × 3 (Point 9d, 7d)
+
+- Affects: `trustmap/train_all.py` `GROUPS`, `trustmap/e3.py`, `trustmap/report_tables.py` (E3 table), `report/main.tex`, README.
+- Request (Khaled, 2026-12-06): "the full version of training adding κ = 0.5". 9d locked the 2 × 2 and rejected Option C (also training at κ = 0.5), so this overrides a lock and is recorded here.
+- Decided by Khaled in this session: PPO-Conf is trained at κ = 0.5 with 5 seeds, and the κ = 3 row is topped up from 3 to 5 seeds (seeds 3 and 4), so every training κ has 5 seeds (9b: seeds added to every variant of a comparison). E3 becomes 3 × 3: policies trained at κ = 0.5, 1 and 3, each tested at κ = 0.5, 1 and 3; Bayes-nominal at every test κ; Bayes-calibrated fitted at each training κ (same Q16 recipe and seed). Training runs: 21 + 7 = 28. H3 and C3 keep their locked wording; κ = 0.5 is reported as an added result next to them. The report and README are updated.
+- Also decided: a small set of submission media (a few pictures and videos per major experiment and training, proof of concept rather than every episode), including 2D GIFs of one episode played by the κ = 0.5, 1 and 3 policies.
+- Status: decided by Khaled in the Claude Code session of 2026-12-06. To be recorded in DECISIONS.md by the RL chat.
 
 ### Q23 (2026-11-20): which episode the two 2D GIFs show
 
