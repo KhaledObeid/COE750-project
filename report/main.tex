@@ -33,7 +33,7 @@ A robot that searches for an object with a semantic prior map must decide how fa
 wrong, and its confidence can be miscalibrated. We study this decision in a room-level object search task in which a
 prior map claims one of five rooms with a displayed confidence $c$, a corruption level $\rho$ sets how often the claim is
 wrong, and a calibration factor $\kappa$ distorts $c$. Because the episode generator is known, every test episode has an
-exact optimal search policy, computed by value iteration over 160 states, and learned trust is measured as expected
+exact optimal search policy, computed by value iteration over a small room-level state space, and learned trust is measured as expected
 decision regret against it. A proximal policy optimization (PPO) policy with action masking, trained on 5,000 procedurally generated houses, stays
 within 0.59~m of the optimum for $\rho\in[0,0.8]$. It has lower regret than PPO without the map and PPO without the
 confidence at every $\rho$, and lower than a greedy map follower at every $\rho>0$. Its trust rises around the
@@ -198,7 +198,7 @@ $-\tilde d_{ik}$ with $\tilde d=d/D$, so one trip costs at most one house-width.
 three decisions; a miss after the third decision adds $-1$, the cost of the longest possible trip, so failing on
 purpose never pays. With $\gamma=1$ the return is $-\sum_t\tilde d_t-\mathbb 1[\text{miss}]$.
 
-The room-level state is the current room $i$ and the searched set $S$ ($5\cdot2^5=160$ states). With
+The room-level state is the current room $i$ and the searched set $S$ ($5\cdot2^5=160$ combinations, of which at most 17 are reachable decision states in an episode under the 3-decision cap). With
 $B_S=\sum_{j\in S}b_j$, the probability that room $k$ holds the object given that no room in $S$ did is
 $b_k/(1-B_S)$, and
 \begin{align}
