@@ -47,12 +47,17 @@ RECORD_FIELDS = ("regret_m", "success", "spl", "success_first_decision", "distan
 
 @dataclass(frozen=True)
 class Condition:
-    """The dials of one test condition (kappa, lambda, placement); rho varies inside it."""
+    """The dials of one test condition (kappa, lambda, placement); rho varies inside it.
+
+    pool is the house pool the test episodes are drawn from: "test" (the 200
+    test houses, 3a) for every result except the extra-houses row of Q25.
+    """
 
     name: str
     kappa: float = 1.0
     lam: float = DEFAULT_LAMBDA
     placement: str = "table"
+    pool: str = "test"
 
     def config(self, rho):
         return EpisodeConfig(rho=rho, kappa=self.kappa, lam=self.lam, placement=self.placement,
@@ -180,7 +185,7 @@ def play_records(method, episodes, solutions, seed):
 def _evaluate_rho(job):
     condition, rho, methods, out_path, with_c_star, per_house = job
     cfg = condition.config(rho)
-    episodes = make_test_episodes(load_pool("test"), cfg, per_house, TEST_SEED)
+    episodes = make_test_episodes(load_pool(condition.pool), cfg, per_house, TEST_SEED)
     solutions = solve_all(episodes, cfg.max_decisions)
     data = {f"episode/{k}": v for k, v in episode_table(episodes, cfg.max_decisions, with_c_star).items()}
     for m in methods:

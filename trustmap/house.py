@@ -22,7 +22,12 @@ FIFTH_ROOM_PROBABILITIES = {"bedroom": 0.50, "office": 0.25, "dining": 0.25}
 TRAIN_SEEDS = range(0, 5_000)
 VALIDATION_SEEDS = range(100_000, 100_200)
 TEST_SEEDS = range(200_000, 200_200)
-POOL_SEEDS = {"train": TRAIN_SEEDS, "validation": VALIDATION_SEEDS, "test": TEST_SEEDS}
+# Q25 (Khaled, 2026-12-06): 1,000 more unseen test houses, the next seeds after
+# the test pool, for one extra E1 row (evaluation only; every other result
+# stays on the 200 test houses).
+EXTRA_TEST_SEEDS = range(200_200, 201_200)
+POOL_SEEDS = {"train": TRAIN_SEEDS, "validation": VALIDATION_SEEDS, "test": TEST_SEEDS,
+              "test_extra": EXTRA_TEST_SEEDS}
 
 
 def draw_room_types(rng):

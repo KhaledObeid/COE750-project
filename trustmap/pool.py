@@ -1,7 +1,7 @@
 """Build, save and load the house pools (Point 3a).
 
 Pools are fixed by seed range: training 0-4,999, validation 100,000-100,199,
-test 200,000-200,199. Each house's room types and 5 x 5 planned-distance table
+test 200,000-200,199, and the extra test pool 200,200-201,199 (Q25). Each house's room types and 5 x 5 planned-distance table
 are computed once and saved to data/houses/<pool>.npz, so training only does
 table lookups. The full layout (grid, doors, viewpoints) is not saved: it is
 rebuilt from the seed with `generate_house(seed)` whenever it is needed

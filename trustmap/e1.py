@@ -50,6 +50,9 @@ CONDITIONS = {
     "lam0": Condition("lam0", lam=0.0),
     "lam1": Condition("lam1", lam=1.0),
     "final": Condition("final"),  # same world as main; final checkpoints (Q17b)
+    # Q25: same world and methods as main, on 1,000 more unseen test houses
+    # (seeds 200,200-201,199), 25 episodes each. Run it with --condition extra_houses.
+    "extra_houses": Condition("extra_houses", pool="test_extra"),
 }
 FINAL_RHO = 0.4  # Q17b
 METRICS = ("regret_m", "success", "spl", "success_first_decision", "distance_m")
