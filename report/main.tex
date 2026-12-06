@@ -130,7 +130,18 @@ Each house is rasterized into an occupancy grid with 0.10~m cells and 0.20~m wal
 $j$ and $k$ is the length of the 8-connected path found by A* (a best-first shortest-path search) between their viewpoints, precomputed for all pairs. The largest
 distance $D=\max_{j,k}d_{jk}$ averages 14.4~m (5th--95th percentile 12.1--16.2~m). Houses are drawn from pools fixed
 by generator seed: 5,000 training houses (seeds 0--4,999), 200 validation houses (from 100,000) and 200 test houses
-(from 200,000).
+(from 200,000). Fig.~\ref{fig:search}(a) shows a test house as the simulator sees it.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig_search}
+\caption{Test house 200,000 and one test episode at $\rho=0.4$. (a) The occupancy grid used by both simulators:
+walls (black), the area blocked by the 0.20~m robot radius (grey), room viewpoints (dots), the cells where the object
+may be placed (green), and the A* distances from the start room. (b) PPO-Conf does not follow the wrong claim
+($c=0.62$) and finds the book in the bedroom. (c) The greedy map follower searches the claimed bathroom first and fails
+after three decisions. Numbers on the paths give the decision order; searched rooms are shaded and the square marks the
+start. The optimum searches the kitchen first, which lies on the way, so PPO-Conf's successful choice still has 2.9~m
+regret. This is the episode of the 2D demo animation, an illustration rather than a result.}\label{fig:search}
+\end{figure*}
 
 \subsection{Objects and the prior map}
 Each episode has one target from eight categories, four with a strong placement habit and four with a weak one. A
@@ -153,11 +164,27 @@ where $\sigma(x)=1/(1+e^{-x})$ is the logistic function and $\logit r=\ln\frac{r
 (4) the claimed room $m$: with probability $\lambda=0.5$ uniform over the five rooms, otherwise drawn from $h$; (5) the
 start room $s$, uniform over the four rooms other than $m$; (6) the object: in $m$ with probability $r$, otherwise in
 one of the three remaining rooms with probability proportional to $w_o$. The mean reliability is $1-\rho$; $\kappa=1$ is
-calibrated and $\kappa>1$ overconfident. The $\lambda$ mixture makes the map disagree with habit often enough for the
+calibrated and $\kappa>1$ overconfident (Fig.~\ref{fig:map}); Fig.~\ref{fig:hierarchy} shows how the variables
+depend on each other. The $\lambda$ mixture makes the map disagree with habit often enough for the
 two sources to be separated. Before any search, the probability that the object is in room $k$ is
 \begin{equation}
 b_m=r,\quad b_s=0,\quad b_k=(1-r)\frac{w_o(\tau_k)}{\sum_{j\notin\{m,s\}}w_o(\tau_j)}\ \text{otherwise}.\label{eq:belief}
 \end{equation}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{variable_hierarchy}
+\caption{How the variables of an episode depend on each other. White boxes are set by the experimenter for a training
+run or test condition; grey dashed boxes are drawn at reset and hidden from the policy; blue boxes are drawn at reset and
+observed by the policy.}\label{fig:hierarchy}
+\end{figure*}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_map}
+\caption{How the map is made wrong. (a) Distribution of the episode's true reliability $r$ for each corruption level
+$\rho$; its mean is $1-\rho$. (b) Displayed confidence $c$ against $r$, (\ref{eq:kappa}), for the two values of the
+calibration study (E3): calibrated ($\kappa=1$) and overconfident ($\kappa=3$).}\label{fig:map}
+\end{figure}
+
 The object is placed on a random free cell within 1.4~m of its room's viewpoint, at least 0.2~m from it, with a clear
 line of sight, and not visible from any other viewpoint. A virtual camera detects the target on arrival at a viewpoint
 if it lies within 1.5~m with a clear line of sight (ray cast on the grid, $360^\circ$ view). Detection is therefore
@@ -204,10 +231,18 @@ $r=1$ because another room lies on a shortest path to $m$, have no $c^*$.
 The observation has one row per room, in an order shuffled every episode, with six features: $\tilde d$ from the
 current viewpoint, a searched flag, a claimed flag, $c$ on the claimed row (0 elsewhere), the habit $h_k$, and a
 start-room flag; 30 numbers in total. The rows identify the current room (distance 0), $S$ and $s$, which with $c$ and
-a fixed $\kappa$ is everything (\ref{eq:belief})--(\ref{eq:q}) use, so the observation is Markov. Room identities and
+a fixed $\kappa$ is everything (\ref{eq:belief})--(\ref{eq:q}) use, so the observation is Markov
+(Fig.~\ref{fig:obs}). Room identities and
 room-type names are never observed. Three variants differ only by a fixed input mask: PPO-Conf (``confidence'') sees all features,
 PPO-Binary has $c$ zeroed (it knows where the map points but not how sure it is), and PPO-NoPrior (``no prior map'')
 has the claimed flag and $c$ zeroed (a commonsense-only agent). The start-room flag is never masked.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.9\columnwidth]{fig_observation}
+\caption{The observation at the first decision of the episode in Fig.~\ref{fig:search}: one row per room, in an order
+shuffled every episode (the room names in grey are not observed). Below, the columns each PPO variant sees; the others
+are set to 0.}\label{fig:obs}
+\end{figure}
 
 All variants use MaskablePPO from sb3-contrib, the add-on package of the Stable-Baselines3
 library~\cite{raffin2021sb3}: separate actor and critic networks with two hidden
@@ -278,6 +313,15 @@ on 50 episodes per house (E1 episodes 1--25 and 25 additional episodes), 100 per
 once; after a second failure the robot is placed at the viewpoint and the failure counts only in the end-to-end row.
 The decision row uses planned distance; the end-to-end row uses driven distance, and end-to-end success requires
 decision success, no Nav2 failure, and detection by the virtual camera from the robot's true pose.
+Fig.~\ref{fig:gazebo} shows one Gazebo episode.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_gazebo}
+\caption{A Gazebo episode of PPO-Conf in test house 200,002 at $\rho=0.4$; the map correctly claims the bedroom with
+$c=0.38$. (a) Overhead camera with the trail the robot drove under Nav2: from the office it searches the kitchen and
+the living room, the same choices as the optimum, and finds the mug in the bedroom. (b) The robot's camera at
+detection. A hand-picked demo episode, not part of the Gazebo result rows.}\label{fig:gazebo}
+\end{figure}
 
 \subsection{Statistics and hypotheses}\label{sec:hypotheses}
 PPO results are the mean over training seeds with a 95\% confidence interval from Student's $t$ distribution (t-interval)~\cite{agarwal2021precipice}. Baselines have no

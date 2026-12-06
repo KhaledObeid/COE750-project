@@ -105,6 +105,8 @@ python -m trustmap.procthor convert          #    100 five-room houses on our gr
 python -m trustmap.procthor evaluate         #    15 main policies + baselines                      -> results/procthor/table.csv
 python -m trustmap.procthor_check           #    conversion check against ProcTHOR's own data     -> results/procthor/conversion_check.csv
 python -m trustmap.report_tables            #    LaTeX tables for the report from the CSVs above  -> report/tables/
+python -m trustmap.report_figures           #    report illustrations: house and search, observation, map model, Gazebo (needs ffmpeg) -> results/figures/
+python report/figures/variable_hierarchy.py report/figures  #    report diagram of how the episode variables depend on each other
 python -m trustmap.markov_gap               #    diagnostic of the v1 observation (before the start-room flag, Q15) -> results/diagnostics/
 ```
 
@@ -183,6 +185,7 @@ Learning and experiments:
 - `trustmap/h4_check.py`: H4 check, an analysis done after seeing the H4 result (DECISIONS "Two last analyses")
 - `trustmap/procthor.py`, `trustmap/procthor_check.py`: ProcTHOR-10K row (conversion onto our grid, evaluation without training) and its conversion check
 - `trustmap/report_tables.py`: the report's LaTeX tables from the results files (Point 11a)
+- `trustmap/report_figures.py`: the report's illustration figures (a house and one episode played by PPO-Conf and the greedy follower, the observation with the variant masks, the map's error model, a Gazebo demo episode); illustrations, not result rows (Point 11a)
 - `trustmap/markov_gap.py`: diagnostic of the v1 observation, which did not show which searched room was the start room; it motivated the start-room flag (`docs/OPEN_QUESTIONS.md` Q15; `tests/test_markov.py` now checks that the observation determines the optimal room at every decision)
 
 Gazebo:
