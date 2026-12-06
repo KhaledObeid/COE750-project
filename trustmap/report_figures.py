@@ -1,8 +1,8 @@
 """Illustration figures for the report (Point 11a): what a house, an episode, the
 observation, the map's error model and the Gazebo run look like.
 
-    python -m trustmap.report_figures            # all four
-    python -m trustmap.report_figures search     # one of: search observation map gazebo
+    python -m trustmap.report_figures            # all five
+    python -m trustmap.report_figures search     # one of: search observation map demo gazebo
 
 Writes PDF (for LaTeX) and PNG (preview) into results/figures/:
 
@@ -15,10 +15,14 @@ Writes PDF (for LaTeX) and PNG (preview) into results/figures/:
   fig_map          how the map is made wrong: the distribution of the true
                    reliability r for each rho, and the displayed confidence c
                    against r for kappa = 1 and 3 (the values E3 uses)
-  fig_gazebo       one hand-picked Gazebo demo episode (house 200,002, episode 1):
-                   the overhead camera with the robot's driven trail, and the
-                   robot's own camera when it finds the target. Needs ffmpeg,
-                   because it reads the frames of results/demo/.../video.mp4.
+  fig_demo         the last frame of one hand-picked Gazebo demo video (house
+                   200,002, episode 1): overhead view and the decision panel,
+                   with the robot's driven trail drawn in from all frames.
+                   Needs ffmpeg, because it reads results/demo/.../video.mp4.
+  fig_gazebo       the house rendered in Gazebo, a labelled close view of the
+                   robot, and the robot's camera when it finds the target. The
+                   two renders come from `python -m trustmap.gazebo_render`
+                   (Gazebo needed), which writes them into results/figures/.
 
 These are illustrations, not result rows: every number in them comes from the
 same code (generator, episode recipe, observation builder, policies) as the
@@ -295,38 +299,69 @@ def video_frames(path, fps):
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
 
 
+def driven_trail(frames):
+    """Pixels of the overhead view the robot covered in any frame, and in the last frame.
+
+    The robot is the only blue-violet object in the overhead view (R and G well below B).
+    """
+    view = frames[:, OVERHEAD[0]:OVERHEAD[1], OVERHEAD[2]:OVERHEAD[3]].astype(int)
+    robot = (view[..., 2] > 170) & (view[..., 2] - view[..., 0] > 70) & (view[..., 2] - view[..., 1] > 50)
+    return robot.any(axis=0), robot[-1]
+
+
+OVERHEAD = (32, 688, 80, 640)  # rows and columns of the house inside the 1280 x 720 demo video
+
+
+def fig_demo():
+    """The last frame of the demo video (overhead view and decision panel) with the driven trail added."""
+    folder = DEMO_DIR / GAZEBO_DEMO
+    frames = video_frames(folder / "video.mp4", fps=4)
+    trail, last = driven_trail(frames)
+    img = frames[-1].astype(int).copy()
+    view = img[OVERHEAD[0]:OVERHEAD[1], OVERHEAD[2]:OVERHEAD[3]]
+    view[trail & ~last] = (0.45 * view[trail & ~last] + 0.55 * np.array([60, 80, 200])).astype(int)
+    fig, ax = plt.subplots(figsize=(PAGE_IN, PAGE_IN * img.shape[0] / img.shape[1]))
+    ax.imshow(img.astype(np.uint8))
+    ax.axis("off")
+    fig.subplots_adjust(0, 0, 1, 1)
+    save(fig, "fig_demo")
+
+
 def fig_gazebo():
+    """Rendered house (trustmap.gazebo_render), labelled robot close-up, and the robot's camera at detection."""
     folder = DEMO_DIR / GAZEBO_DEMO
     meta = json.loads((folder / "episode.json").read_text())
-    frames = video_frames(folder / "video.mp4", fps=4)
-    # The overhead camera is the left 720 px of the video (the right side is the text panel).
-    house = frames[:, 32:688, 80:640].astype(int)
-    base = house[0].copy()
-    # The robot is the only blue-violet object in the overhead view: R and G well below B.
-    robot = (house[..., 2] > 170) & (house[..., 2] - house[..., 0] > 70) & (house[..., 2] - house[..., 1] > 50)
-    trail = robot.any(axis=0)
-    last = robot[-1]
-    img = base.copy()
-    img[trail] = (0.45 * img[trail] + 0.55 * np.array([60, 80, 200])).astype(int)  # driven trail, faded
-    img[last] = (70, 90, 220)                                                       # final pose, solid
+    scene = plt.imread(OUT_DIR / "gazebo_scene.png")
+    robot = plt.imread(OUT_DIR / "gazebo_robot.png")
+    points = json.loads((OUT_DIR / "gazebo_robot_points.json").read_text())
     still = plt.imread(folder / "still.png")
 
-    fig, (a, b) = plt.subplots(1, 2, figsize=(COLUMN_IN, 1.9), gridspec_kw=dict(width_ratios=(0.92, 1.08)))
-    a.imshow(img.astype(np.uint8))
-    a.set_title("(a) overhead view, driven trail", fontsize=7)
-    b.imshow(still)
-    b.set_title(f"(b) robot camera: {meta['shown_to_robot']['target']} found", fontsize=7)
-    for ax in (a, b):
+    fig, axes = plt.subplots(1, 3, figsize=(PAGE_IN, 1.95))
+    a, b, c = axes
+    a.imshow(scene[60:1150, 0:1600])
+    a.set_title(f"(a) Test house {meta['house']:,} in Gazebo", fontsize=7)
+    b.imshow(robot[60:880, 150:1100])
+    b.set_title("(b) The robot (radius 0.20 m)", fontsize=7)
+    labels = {"lidar": ("360° lidar", (0, -70)), "camera": ("front camera", (-10, -70)),
+              "wheel": ("drive wheel", (110, 60))}
+    for name, (text, (dx, dy)) in labels.items():
+        u, v = points[name]
+        u, v = u - 150, v - 60  # the same crop as the image
+        b.plot(u, v, "o", ms=3.5, mfc="white", mec="black", mew=0.8)
+        b.annotate(text, (u, v), xytext=(u + dx, v + dy), fontsize=6.5, ha="center",
+                   arrowprops=dict(arrowstyle="-", lw=0.6, color="black"),
+                   bbox=dict(fc="white", ec="none", pad=0.6, alpha=0.85))
+    c.imshow(still)
+    c.set_title(f"(c) Robot camera: {meta['shown_to_robot']['target']} found", fontsize=7)
+    for ax in axes:
         ax.set_xticks([])
         ax.set_yticks([])
-    order = " $\\rightarrow$ ".join(meta["room_labels"][d["room"]] for d in meta["decisions"])
-    fig.text(0.5, -0.03, f"House {meta['house']:,}, PPO-Conf: {order}; planned {meta['planned_m']:.1f} m, "
-             f"driven {meta['driven_m']:.1f} m.", ha="center", fontsize=6.5)
-    fig.tight_layout(w_pad=0.4)
+    fig.tight_layout(w_pad=0.5)
     save(fig, "fig_gazebo")
 
 
-FIGURES = {"search": fig_search, "observation": fig_observation, "map": fig_map, "gazebo": fig_gazebo}
+FIGURES = {"search": fig_search, "observation": fig_observation, "map": fig_map, "demo": fig_demo,
+           "gazebo": fig_gazebo}
 
 
 def main():

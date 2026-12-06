@@ -313,15 +313,17 @@ on 50 episodes per house (E1 episodes 1--25 and 25 additional episodes), 100 per
 once; after a second failure the robot is placed at the viewpoint and the failure counts only in the end-to-end row.
 The decision row uses planned distance; the end-to-end row uses driven distance, and end-to-end success requires
 decision success, no Nav2 failure, and detection by the virtual camera from the robot's true pose.
-Fig.~\ref{fig:gazebo} shows one Gazebo episode.
+Fig.~\ref{fig:gazebo} shows a house and the robot in Gazebo.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{fig_gazebo}
-\caption{A Gazebo episode of PPO-Conf in test house 200,002 at $\rho=0.4$; the map correctly claims the bedroom with
-$c=0.38$. (a) Overhead camera with the trail the robot drove under Nav2: from the office it searches the kitchen and
-the living room, the same choices as the optimum, and finds the mug in the bedroom. (b) The robot's camera at
-detection. A hand-picked demo episode, not part of the Gazebo result rows.}\label{fig:gazebo}
-\end{figure}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig_gazebo}
+\caption{The Gazebo setup, shown in test house 200,002 (a demo house, not one of the two evaluation houses). (a) The
+house exported from the same occupancy grid as the 2D simulator, with floors coloured by room type, the robot in the
+living room and the target (red) in the bedroom. (b) The differential-drive robot; the lidar and the front camera are
+sensors without a visible body, so their mounting points are marked. (c) The robot's front camera when it finds the
+target in the demo episode of Fig.~\ref{fig:demo}; detection itself uses the virtual camera of the 2D
+simulator.}\label{fig:gazebo}
+\end{figure*}
 
 \subsection{Statistics and hypotheses}\label{sec:hypotheses}
 PPO results are the mean over training seeds with a 95\% confidence interval from Student's $t$ distribution (t-interval)~\cite{agarwal2021precipice}. Baselines have no
@@ -492,6 +494,16 @@ episodes in two houses do not separate the policies on success alone; the compar
 (PPO-Conf) and 1.6\% (follower) to the planned distance. Nav2 failed 3 of 180 and 4 of 184 goals, all in house
 200,000, and each of the 7 end-to-end losses is an episode with one failed goal; end-to-end success is 88/100 and
 78/100. The virtual camera saw the target from the robot's true pose in every episode.
+Fig.~\ref{fig:demo} shows one search as it runs in Gazebo.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.9\textwidth]{fig_demo}
+\caption{The last frame of a Gazebo demo video of PPO-Conf (test house 200,002, $\rho=0.4$), with the trail the
+robot drove under Nav2 drawn in. The panel on the right shows what the robot is told, what is hidden from it, and each
+decision against the optimum. Starting in the office, the robot searches the kitchen (highest habit weight), then the
+living room, and finds the mug in the bedroom, which the map claimed with the low confidence $c=0.38$; every choice
+equals the optimum's. A hand-picked demo episode, not part of the Gazebo result rows.}\label{fig:demo}
+\end{figure*}
 
 \section{Discussion}
 PPO-Conf learns from rewards alone a trust level that tracks the optimum to within 0.6~m of a 14~m house-width, but
