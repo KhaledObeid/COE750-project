@@ -5,13 +5,15 @@
 
 Groups:
   main     PPO-Conf, PPO-Binary, PPO-NoPrior at kappa 1, seeds 0-4 (E1, E2)      15 runs
-  kappa3   PPO-Conf trained at kappa 3, seeds 0-2 (E3, 9d)                       3 runs
+  kappa3   PPO-Conf trained at kappa 3, seeds 0-4 (E3, 9d; seeds 3-4 added by Q24)  5 runs
+  kappa05  PPO-Conf trained at kappa 0.5, seeds 0-4 (E3 3x3, Q24)                  5 runs
   uniform  PPO-Conf trained with placement = uniform, seeds 0-2 (E1 ablation)    3 runs
 
 A run whose final_model.zip already exists is skipped, so the command can be
 stopped and started again. Each run writes its log to runs/<name>/train.log.
 The lambda sensitivity row trains nothing (Q10a: the main policies are tested
-at lambda 0 and 1 in trustmap.e1), so the total is 21 runs.
+at lambda 0 and 1 in trustmap.e1). The locked plan had 21 runs; Q24 (Khaled,
+2026-12-06) adds kappa 0.5 and two more kappa-3 seeds, so the total is 28.
 """
 
 import argparse
@@ -25,7 +27,9 @@ from trustmap.train import run_name
 
 GROUPS = {
     "main": [dict(variant=v, seed=s) for v in ("conf", "binary", "noprior") for s in range(5)],
-    "kappa3": [dict(variant="conf", seed=s, kappa=3.0) for s in range(3)],
+    "kappa3": [dict(variant="conf", seed=s, kappa=3.0) for s in range(5)],
+    # Q24 (Khaled, 2026-12-06): an underconfident map, kappa = 0.5, for the 3 x 3 E3.
+    "kappa05": [dict(variant="conf", seed=s, kappa=0.5) for s in range(5)],
     "uniform": [dict(variant="conf", seed=s, placement="uniform") for s in range(3)],
 }
 
