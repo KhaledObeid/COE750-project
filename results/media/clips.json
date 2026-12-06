@@ -1,0 +1,264 @@
+{
+  "variants": {
+    "clip": "variants",
+    "title": "Same episode, four agents (main comparison E1, H1)",
+    "kappa": 1.0,
+    "panels": [
+      {
+        "policy": "PPO-NoPrior",
+        "run": "noprior_kappa1_lam0.5_table_seed3",
+        "house": 200001,
+        "episode": 17,
+        "rho": 0.6,
+        "target": "alarm_clock",
+        "c": 0.3,
+        "r": 0.3,
+        "claimed_room": "kitchen",
+        "object_room": "bedroom 2",
+        "rooms_searched": [
+          "living",
+          "bedroom 2"
+        ],
+        "success": true,
+        "planned_m": 14.93,
+        "regret_m": 2.427
+      },
+      {
+        "policy": "PPO-Binary",
+        "run": "binary_kappa1_lam0.5_table_seed1",
+        "house": 200001,
+        "episode": 17,
+        "rho": 0.6,
+        "target": "alarm_clock",
+        "c": 0.3,
+        "r": 0.3,
+        "claimed_room": "kitchen",
+        "object_room": "bedroom 2",
+        "rooms_searched": [
+          "kitchen",
+          "bedroom 2"
+        ],
+        "success": true,
+        "planned_m": 15.16,
+        "regret_m": 0.718
+      },
+      {
+        "policy": "PPO-Conf",
+        "run": "conf_kappa1_lam0.5_table_seed3",
+        "house": 200001,
+        "episode": 17,
+        "rho": 0.6,
+        "target": "alarm_clock",
+        "c": 0.3,
+        "r": 0.3,
+        "claimed_room": "kitchen",
+        "object_room": "bedroom 2",
+        "rooms_searched": [
+          "living",
+          "kitchen",
+          "bedroom 2"
+        ],
+        "success": true,
+        "planned_m": 16.21,
+        "regret_m": 0.0
+      },
+      {
+        "policy": "Greedy map follower",
+        "run": null,
+        "house": 200001,
+        "episode": 17,
+        "rho": 0.6,
+        "target": "alarm_clock",
+        "c": 0.3,
+        "r": 0.3,
+        "claimed_room": "kitchen",
+        "object_room": "bedroom 2",
+        "rooms_searched": [
+          "kitchen",
+          "living",
+          "bathroom"
+        ],
+        "success": false,
+        "planned_m": 20.99,
+        "regret_m": 16.169
+      }
+    ]
+  },
+  "trust": {
+    "clip": "trust",
+    "title": "PPO-Conf, same house, same claimed room: low against high confidence (trust threshold E2, H2)",
+    "kappa": 1.0,
+    "panels": [
+      {
+        "policy": "PPO-Conf",
+        "run": "conf_kappa1_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 7,
+        "rho": 0.6,
+        "target": "laptop",
+        "c": 0.431,
+        "r": 0.431,
+        "claimed_room": "living",
+        "object_room": "bedroom",
+        "rooms_searched": [
+          "dining",
+          "living",
+          "bedroom"
+        ],
+        "success": true,
+        "planned_m": 13.81,
+        "regret_m": 0.0
+      },
+      {
+        "policy": "PPO-Conf",
+        "run": "conf_kappa1_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 18,
+        "rho": 0.2,
+        "target": "alarm_clock",
+        "c": 0.952,
+        "r": 0.952,
+        "claimed_room": "living",
+        "object_room": "living",
+        "rooms_searched": [
+          "living"
+        ],
+        "success": true,
+        "planned_m": 3.1,
+        "regret_m": 0.0
+      }
+    ]
+  },
+  "overconfident": {
+    "clip": "overconfident",
+    "title": "Same episode on an overconfident map (kappa = 3), PPO-Conf trained at three calibrations (calibration study E3, H3)",
+    "kappa": 3.0,
+    "panels": [
+      {
+        "policy": "PPO-Conf (trained kappa 0.5)",
+        "run": "conf_kappa0.5_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 18,
+        "rho": 0.6,
+        "target": "keys",
+        "c": 0.006,
+        "r": 0.155,
+        "claimed_room": "kitchen",
+        "object_room": "dining",
+        "rooms_searched": [
+          "living",
+          "dining"
+        ],
+        "success": true,
+        "planned_m": 11.41,
+        "regret_m": 1.72
+      },
+      {
+        "policy": "PPO-Conf (trained kappa 1)",
+        "run": "conf_kappa1_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 18,
+        "rho": 0.6,
+        "target": "keys",
+        "c": 0.006,
+        "r": 0.155,
+        "claimed_room": "kitchen",
+        "object_room": "dining",
+        "rooms_searched": [
+          "living",
+          "dining"
+        ],
+        "success": true,
+        "planned_m": 11.41,
+        "regret_m": 1.72
+      },
+      {
+        "policy": "PPO-Conf (trained kappa 3)",
+        "run": "conf_kappa3_lam0.5_table_seed2",
+        "house": 200000,
+        "episode": 18,
+        "rho": 0.6,
+        "target": "keys",
+        "c": 0.006,
+        "r": 0.155,
+        "claimed_room": "kitchen",
+        "object_room": "dining",
+        "rooms_searched": [
+          "living",
+          "kitchen",
+          "dining"
+        ],
+        "success": true,
+        "planned_m": 11.41,
+        "regret_m": 0.0
+      }
+    ]
+  },
+  "underconfident": {
+    "clip": "underconfident",
+    "title": "Same episode on an underconfident map (kappa = 0.5), PPO-Conf trained at three calibrations (calibration study E3, H3)",
+    "kappa": 0.5,
+    "panels": [
+      {
+        "policy": "PPO-Conf (trained kappa 0.5)",
+        "run": "conf_kappa0.5_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 9,
+        "rho": 0.6,
+        "target": "towel",
+        "c": 0.309,
+        "r": 0.167,
+        "claimed_room": "bedroom",
+        "object_room": "living",
+        "rooms_searched": [
+          "dining",
+          "kitchen",
+          "living"
+        ],
+        "success": true,
+        "planned_m": 11.08,
+        "regret_m": 0.0
+      },
+      {
+        "policy": "PPO-Conf (trained kappa 1)",
+        "run": "conf_kappa1_lam0.5_table_seed3",
+        "house": 200000,
+        "episode": 9,
+        "rho": 0.6,
+        "target": "towel",
+        "c": 0.309,
+        "r": 0.167,
+        "claimed_room": "bedroom",
+        "object_room": "living",
+        "rooms_searched": [
+          "kitchen",
+          "bedroom",
+          "living"
+        ],
+        "success": true,
+        "planned_m": 20.51,
+        "regret_m": 8.706
+      },
+      {
+        "policy": "PPO-Conf (trained kappa 3)",
+        "run": "conf_kappa3_lam0.5_table_seed2",
+        "house": 200000,
+        "episode": 9,
+        "rho": 0.6,
+        "target": "towel",
+        "c": 0.309,
+        "r": 0.167,
+        "claimed_room": "bedroom",
+        "object_room": "living",
+        "rooms_searched": [
+          "dining",
+          "bedroom",
+          "living"
+        ],
+        "success": true,
+        "planned_m": 21.49,
+        "regret_m": 15.964
+      }
+    ]
+  }
+}
