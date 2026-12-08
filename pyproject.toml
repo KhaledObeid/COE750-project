@@ -2,8 +2,14 @@
 name = "trustmap"
 version = "0.1.0"
 description = "COE750: Should the Robot Trust Its Map? 2D simulator and experiments."
+# Two Python levels (see README "Install"):
+#  - training, evaluation, figures and tests: Python 3.12 or newer with the pinned
+#    versions in requirements.txt (numpy 2.5.5 needs 3.12);
+#  - the Gazebo runner: ROS 2 Humble's own Python 3.10 with apt's numpy (1.21.5),
+#    which imports trustmap through PYTHONPATH and needs nothing else.
+# So the package itself only requires 3.10 and numpy; do not raise these floors.
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24"]
+dependencies = ["numpy>=1.21"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]

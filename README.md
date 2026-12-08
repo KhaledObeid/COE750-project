@@ -81,6 +81,8 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+**Two Python levels.** Training, evaluation, figures and tests run in a virtual environment with Python 3.12 or newer and the pinned `requirements.txt`. The Gazebo runner instead runs under ROS 2 Humble's own Python 3.10, which needs only numpy (apt's 1.21.5) and finds the `trustmap` code through `PYTHONPATH` (set by `gazebo/run_house.sh`); the trained policy is exported to plain numpy weights for it. This is why `pyproject.toml` declares Python 3.10 or newer and numpy as its only hard dependency, while `requirements.txt` pins Python 3.12+ packages.
+
 The Gazebo part needs Ubuntu 22.04 with ROS 2 Humble, Gazebo Fortress and `sudo apt install ros-humble-ros-gz ros-humble-navigation2 ros-humble-nav2-bringup`. It runs under ROS's own Python (`/usr/bin/python3`, 3.10), which needs only numpy: the trained policy is exported to plain numpy weights for it.
 
 ## Reproduce the results
