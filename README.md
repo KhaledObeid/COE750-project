@@ -69,6 +69,8 @@ References to the docs:
 
 ## Install
 
+**Setting up on a new computer:** [SETUP.md](SETUP.md) gives the full step-by-step setup for Linux and Windows, a quick check that the setup works, the optional Gazebo and report builds, common problems, and a table of every required version (Python packages and system software). The short version follows.
+
 The 2D simulator, training and experiments are pure Python on CPU and run on Ubuntu and Windows. The versions used for the reported results are pinned in `requirements.txt` and need Python 3.12 or newer (numpy 2.5.5 requires it; the results were produced with Python 3.14). Ubuntu 22.04 ships Python 3.10, so install 3.12 or newer first, for example from the deadsnakes PPA, and create the virtual environment with it.
 
 ```bash
@@ -206,4 +208,4 @@ All training and test houses come from one generator family (two zones of parall
 
 ## License and acknowledgements
 
-MIT license (`LICENSE`). This project uses Stable-Baselines3 and sb3-contrib, Gymnasium, PyTorch, ROS 2, Nav2 and Gazebo, and, for the ProcTHOR-10K row, the ProcTHOR-10K dataset (Deitke et al., NeurIPS 2022) loaded with AI2's `prior` package. Claude (Anthropic) was used as a design-discussion partner and coding assistant; the author is responsible for every choice and result.
+MIT license (`LICENSE`). This project uses Stable-Baselines3 and sb3-contrib, Gymnasium, PyTorch, ROS 2, Nav2 and Gazebo, and, for the ProcTHOR-10K row, the ProcTHOR-10K dataset (Deitke et al., NeurIPS 2022) loaded with AI2's `prior` package. The AI assistant Claude (Anthropic) was used to support software development and to help edit the written material. The author reviewed and verified all AI-assisted output and takes full responsibility for the code, results and report.
