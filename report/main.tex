@@ -168,8 +168,7 @@ $\kappa$, and the learned trust is compared with the exact optimum rather than o
 
 The closest work combines Bayesian inference and deep RL for object search~\cite{castelobranco2026}. Detections from
 a detector calibrated by temperature scaling update a belief map over target locations, and a deep Q-network (DQN)
-chooses the next navigation goal from the belief, its entropy, the occupancy grid and the robot position, with a reward
-of $-0.01$ per executed motion primitive and $+1$ on success. It outperforms a random walk, a cluster sweep and a
+chooses the next navigation goal from the belief, its entropy, the occupancy grid and the robot position. It outperforms a random walk, a cluster sweep and a
 hand-weighted belief--utility search in two Habitat~3.0 scenes, but a separate DQN is trained for each scene, because
 the input is defined on that scene's grid, and no optimal policy is available for comparison; the authors leave
 cross-scene generalization and sim-to-real deployment to future work.
@@ -543,7 +542,7 @@ from $+0.175$. The switch is centered on $c^*$, but it is a ramp about $\pm0.15$
 Some distance dependence remains (\figref{fig:e2}(b)): at $c-c^*=-0.025$, far claims are followed at 0.64 and near
 claims at 0.41, so PPO-Conf follows far claims slightly too early. H2's prediction that PPO-Binary is flat was mis-specified. Its follow rate is flat against $c$, which it cannot see
 (0.62--0.63, panel c), but $c^*$ depends on distance and habit, which it does see, so against $c-c^*$ it rises from
-0.26 at $-0.475$ to 0.91 at $+0.475$ (0.53--0.63 within $\pm0.15$ of $c^*$). The follower is at 1 throughout. H2 is partly supported: trust switches at
+0.26 at $-0.475$ to 0.91 at $+0.475$. The follower is at 1 throughout. H2 is partly supported: trust switches at
 $c^*$ on average, but not sharply and not fully independent of distance.
 
 \subsection{Value of the map by habit strength (H4)}
@@ -621,7 +620,7 @@ living room, and finds the mug in the bedroom, which the map claimed with the lo
 equals the optimum's. A hand-picked demo episode, not part of the Gazebo result rows.}\label{fig:demo}
 \end{figure*}
 
-\section{Discussion}
+\section{Discussion}\label{sec:discussion}
 PPO-Conf learns from rewards alone a trust level that tracks the optimum to within 0.6~m of a 14~m house-width, but
 its decision boundary is smooth where the optimum's is sharp. This is expected from the objective: near $c^*$ both
 first choices have almost the same value, so a wrong choice there costs little regret and gives little gradient
@@ -642,8 +641,36 @@ value is cheap (0.17~m). What matters is how far $c$ moves near the thresholds, 
 shows a true 0.4 as 0.45, while $\kappa=3$ shows it as 0.23. Underconfidence therefore changes few decisions, and PPO's
 own gap to the optimum is larger than the cost of the miscalibration. Neither PPO nor the fitted planner survives a change of $\kappa$. Bayes-nominal
 wins at low $\rho$ under $\kappa=3$ most likely because $r$ is then mostly above $c^*$, overconfidence pushes $c$
-further up, and few decisions change. PPO-Conf has 0.18 and 0.39~m of regret at $\rho=0.2$ and 0.4 even with
-calibrated confidence, more than overconfidence costs the exact planner there (0.13 and 0.31~m).
+further up, and few decisions change.
+
+\emph{Sample efficiency, exploration and stability.} By tabular standards PPO is not sample-efficient: tabular
+Q-learning comes close to the optimum of one fixed configuration within 50,000 episodes (E0), while PPO-Conf needs about
+1.25M decisions, some 0.7--0.9M episodes, to come within 10\% of its final validation regret. The comparison is not
+like for like, since PPO learns one policy for every house, target, start room and confidence from 30 continuous
+inputs, which no table could enumerate. The variants converge in the order of what they must learn: PPO-NoPrior,
+which ignores the map, settles first at a high regret, and PPO-Conf, whose threshold moves with distance, start room
+and habit, settles last. PPO explores by sampling rooms from its own stochastic policy during training, and the
+entropy bonus keeps that policy from becoming deterministic early; this is what lets it discover that skipping a
+low-confidence claim pays. Evaluation uses greedy actions, so the results carry no sampling noise. Policy entropy was
+not logged, so how fast exploration decayed cannot be shown. Training was stable: no seed diverged, the seeds of each
+variant end within 0.1~m of each other, and the final checkpoint matches the selected one to within 0.01~m.
+
+\emph{Reward design and exploitation.} The reward is the planned travel in house-widths, with no shaping terms that a
+policy could collect without solving the task. The one opening for exploitation is the three-decision cap: without
+the miss penalty, a policy could leave a distant room for last and never pay to reach it, because failing would cost
+less than succeeding. The penalty of one house-width, at least the cost of that last trip, closes this opening; the
+optimum's own success rate below 1 (0.90 at $\rho=0.8$) comes from episodes in which the object is in the room it
+rationally leaves for last, not from an exploit. At the room level the mask rules out repeated searches. In Gazebo
+the only execution failures were 7 goals, all in one house, where the robot stopped making progress and Nav2 aborted
+after its recovery moves; collisions were not measured, since the robot has no contact sensor.
+
+\emph{A failed first version.} The first complete set of runs (v1, 1M decisions) gave each room five features,
+without the start-room flag. At the third decision the two searched rooms other than the current one then looked
+identical, although the belief \eqref{eq:belief} depends on which of them was the start room, so the observation was
+not Markov. On the E1 episodes the two possible start rooms call for different choices in 0.3--11\% of third-decision
+states, rising with $\rho$, which bounds the regret this could cause at 0.07~m. We added the flag, set the training
+length by the pilot rule and retrained every run; at $\rho=0.4$ PPO-Conf's regret moved from 0.43 to 0.39~m, a change
+that mixes both causes. All reported results come from the retrained runs.
 
 \emph{Limitations.} The error model (Beta reliability, $\lambda$ mixture, co-occurrence table) is ours; real semantic
 map errors are not generated by this recipe, and the conclusions hold for this model. The map claims a single room
@@ -657,11 +684,7 @@ the decisions can be executed, not sim-to-real transfer. The regret of every age
 knows $\kappa$; the optimum for what each masked variant can observe, which would separate the cost of missing
 information from the cost of learning, was not computed.
 
-\emph{Future work.} Context-dependent miscalibration (a map overconfident only when its claim disagrees with habit,
-where a single fitted $\kappa$ fails and a learned policy could adapt), $\kappa$ varying per episode, maps that give a
-probability for every room, error models measured on real semantic maps, and an order-invariant per-room network.
-
-\section{Conclusion}
+\section{Conclusion}\label{sec:conclusion}
 We built a room-level object search benchmark in which a semantic prior map is corrupted ($\rho$) and miscalibrated
 ($\kappa$) by controlled amounts and every episode has an exact optimum. A masked PPO policy that sees the map's
 confidence stays within 0.59~m of the optimum over $\rho\in[0,0.8]$ and beats ignoring the map, following it blindly,
@@ -671,6 +694,10 @@ episode-specific threshold $c^*$ on average, but as a ramp with residual distanc
 $\kappa$ with the known model; a calibration change breaks both. A post-hoc analysis suggests that the map adds most
 when it disagrees with habit, not, as hypothesized, for weak-habit targets. These results hold on unseen
 ProcTHOR-10K houses, and the same decisions execute in Gazebo with Nav2 at a 1.4\% driving overhead.
+Practical next steps are to measure map errors on real semantic maps and train on them; to let the miscalibration
+depend on context, for example a map overconfident only when its claim disagrees with habit, where a single fitted
+$\kappa$ fails and a learned policy could adapt; to vary $\kappa$ from episode to episode; to let the map give a
+probability for every room; and to use a per-room network that is invariant to the order of the rows.
 
 \section*{Contribution Statement}
 This is a solo project; all design choices, implementation, experiments and writing are the work of Khaled Obeid.
