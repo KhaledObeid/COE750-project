@@ -356,7 +356,7 @@ the true $r$ and the optimum, so checkpoint selection uses information that PPO 
 checkpoint is therefore reported next to the selected one; it gives the same test regret to within 0.01~m
 (\tabref{tab:checkpoint}). Validation houses come from a separate seed range, so selection never sees a test house. There are 28 runs: 5 seeds for each of the three variants, 5 seeds each for PPO-Conf trained
 at $\kappa=0.5$ and at $\kappa=3$, and 3 seeds for PPO-Conf trained with uniform placement (all table weights set to
-1, which also makes the habit feature uniform). One run takes about 1.5~h on one processor core.
+1, which also makes the habit feature uniform). One run takes 30~min alone and 82--93~min when 7 share a 4-core Intel i5-1035G1.
 
 \subsection{Evaluation}
 \begin{table}[t]\centering

@@ -122,7 +122,7 @@ The commands for every experiment, in order, are in the README section "Reproduc
 Approximate times on the 8-thread laptop above:
 
 - House pools (`python -m trustmap.pool`): about 10 minutes. They are already in `data/houses/`, so this is only needed to check that they rebuild identically.
-- Training all 28 reported policies (`python -m trustmap.train_all --workers 7`): about 5–6 hours (about 80 minutes for each batch of 7 runs). The trained policies are already in `runs/`, so the experiments below can be run without retraining.
+- Training all 28 reported policies (`python -m trustmap.train_all --workers 7`): about 6 hours (each run took 82–93 minutes, median 87, with 7 running at once). The trained policies are already in `runs/`, so the experiments below can be run without retraining.
 - Each experiment (`trustmap.e0` to `trustmap.e3`, `trustmap.h4_check`): minutes, not hours.
 - ProcTHOR-10K row: run `pip install prior==1.0.3` first. The conversion needs an internet connection once, to download the dataset.
 
