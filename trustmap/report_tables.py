@@ -49,7 +49,7 @@ def rho_key(v):
 
 def cell(mean, ci, digits=2):
     """'0.43 $\\pm$ 0.04', or the mean alone for a baseline (no seeds, CI 0)."""
-    m, c = float(mean), float(ci)
+    m, c = round(float(mean), digits) + 0.0, float(ci)  # + 0.0 turns -0.0 into 0.0, so no "-0.00"
     return f"{m:.{digits}f}" if c == 0 else f"{m:.{digits}f} $\\pm$ {c:.{digits}f}"
 
 
@@ -169,8 +169,7 @@ def table_gazebo():
     lines = [r"\small",
              r"\begin{tabular}{lcc}", r"\toprule", r" & " + " & ".join(p for _, p in policies) + r" \\",
              r"\midrule", r"\multicolumn{3}{l}{\emph{Decision row (planned distance)}} \\"]
-    dec = [("Success", "success", proportion), ("SPL", "spl", num(3)), ("Regret (m)", "regret_m", num(2)),
-           ("First-decision success", "success_first_decision", proportion),
+    dec = [("Success", "success", proportion), ("Regret (m)", "regret_m", num(2)),
            ("Planned distance (m)", "planned_m", num(2)),
            ("Same as the 2D simulator", "matches_2d", proportion)]
     for label, key, fmt in dec:
