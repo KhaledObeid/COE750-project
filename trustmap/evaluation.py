@@ -70,12 +70,11 @@ def evaluate(policy, episodes, max_decisions, solutions, seed=0):
 
 
 def summarize(metrics):
-    """Averages over episodes: success rate, SPL, first-decision success, regret and distance in meters."""
+    """Averages over episodes: success rate, first-decision success, regret and distance in meters."""
     rows = [asdict(m) for m in metrics]
     return {
         "episodes": len(rows),
         "success": float(np.mean([r["success"] for r in rows])),
-        "spl": float(np.mean([r["spl"] for r in rows])),
         "success_first_decision": float(np.mean([r["success_first_decision"] for r in rows])),
         "regret_m": float(np.mean([r["regret_m"] for r in rows])),
         "distance_m": float(np.mean([r["distance_m"] for r in rows])),

@@ -43,23 +43,24 @@ def test_failure_after_three_misses(two_bedroom_house):
 
 
 def test_metrics(two_bedroom_house):
-    ep = make_episode([0, 1, 2, 3, 4])  # start kitchen, object bathroom: shortest 7 m
+    ep = make_episode([0, 1, 2, 3, 4])  # start kitchen, object bathroom
     s = RoomSearch(two_bedroom_house, ep, max_decisions=3)
     s.step(LIVING)
     s.step(BATHROOM)  # 4 + 5 = 9 m taken
     m = episode_metrics(s)
     assert m.success and not m.success_first_decision
-    assert m.spl == pytest.approx(7 / 9)
+    assert m.distance_m == pytest.approx(9.0)
 
     s = RoomSearch(two_bedroom_house, ep, max_decisions=3)
     s.step(BATHROOM)
     m = episode_metrics(s)
-    assert m.success_first_decision and m.spl == pytest.approx(1.0)
+    assert m.success and m.success_first_decision
 
     s = RoomSearch(two_bedroom_house, ep, max_decisions=3)
     for room in (LIVING, BEDROOM_A, BEDROOM_B):
         s.step(room)
-    assert episode_metrics(s).spl == 0.0
+    m = episode_metrics(s)
+    assert not m.success and not m.success_first_decision
 
 
 def test_cap_of_four_always_succeeds(two_bedroom_house):

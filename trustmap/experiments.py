@@ -5,7 +5,7 @@ Every experiment follows the same recipe:
      test houses (5,000 per rho), seed 200,000, identical for every method;
   2. solve the exact optimum of every episode once (8a), shared by all methods;
   3. let every method play every episode and keep one record per episode
-     (regret, success, SPL, first-decision success, distance, and whether the
+     (regret, success, first-decision success, distance, and whether the
      first search was the claimed room);
   4. save the records to results/<experiment>/, so tables and figures can be
      redrawn at any time without evaluating again (Point 11a, 11c).
@@ -42,7 +42,7 @@ RUNS_DIR = REPO / "runs"
 TEST_RHOS = (0.0, 0.2, 0.4, 0.6, 0.8)  # 9a
 EPISODES_PER_HOUSE = 25                # 9b: 25 x 200 test houses = 5,000 per rho
 TEST_SEED = 200_000                    # 9b
-RECORD_FIELDS = ("regret_m", "success", "spl", "success_first_decision", "distance_m", "followed")
+RECORD_FIELDS = ("regret_m", "success", "success_first_decision", "distance_m", "followed")
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ class Method:
 
 class Optimum:
     """Plays the exact optimum (true r, 8a). It is the regret-0 reference line, shown for its
-    success, SPL and first-decision success (Q8: first-decision success is always shown next
+    success and first-decision success (Q8: first-decision success is always shown next
     to the optimum's own value).
 
     It solves each episode when it first sees it and keeps that solution while the episode

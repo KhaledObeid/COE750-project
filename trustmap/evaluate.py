@@ -53,7 +53,7 @@ def main():
     houses = load_houses(a.houses, "test")
     if a.houses == "smoke":
         print("WARNING: stand-in smoke houses; these numbers are for debugging only.\n")
-    header = f"{'method':<60}{'regret m':>10}{'success':>9}{'SPL':>7}{'1st':>7}{'dist m':>8}"
+    header = f"{'method':<60}{'regret m':>10}{'success':>9}{'1st':>7}{'dist m':>8}"
     for rho in a.rho:
         cfg = EpisodeConfig(rho=rho, kappa=a.kappa, lam=a.lam, placement=a.placement,
                             max_decisions=DEFAULT_MAX_DECISIONS)
@@ -63,7 +63,7 @@ def main():
         print(header)
         for policy in policies:
             s = summarize(evaluate(policy, episodes, cfg.max_decisions, solutions, seed=a.seed))
-            print(f"{policy.name:<60}{s['regret_m']:>10.3f}{s['success']:>9.3f}{s['spl']:>7.3f}"
+            print(f"{policy.name:<60}{s['regret_m']:>10.3f}{s['success']:>9.3f}"
                   f"{s['success_first_decision']:>7.3f}{s['distance_m']:>8.2f}")
         print()
 

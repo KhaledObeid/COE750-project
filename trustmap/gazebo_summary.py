@@ -6,8 +6,7 @@ Writes results/gazebo/summary.csv with one line per policy and row. Every
 proportion comes with its raw count (_k of _n) and a Wilson 95% interval
 (_lo, _hi), Q18b; the intervals cover episode-to-episode chance only, since
 one policy seed runs in Gazebo.
-  decision     success, SPL, decision regret (m), first-decision success and
-               planned distance, all on planned (A*) distances, plus
+  decision     success, decision regret (m) and planned distance, all on planned (A*) distances, plus
                matches_2d: the share of episodes whose Gazebo decision metrics
                equal the 2D reference of the same episode (gazebo_reference.py;
                for episodes 1-25 of each house that reference is itself checked
@@ -38,7 +37,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 REFERENCE = REPO / "results" / "gazebo" / "reference_2d.csv"   # written by gazebo_reference.py (Q22)
-COMPARED = (("success", "success"), ("spl", "spl"), ("regret_m", "regret_m"), ("planned_m", "distance_m"))
+COMPARED = (("success", "success"), ("regret_m", "regret_m"), ("planned_m", "distance_m"))
 Z95 = 1.959964  # standard normal quantile for a 95% interval
 
 
@@ -93,9 +92,7 @@ def summarize(rows):
         n = len(eps)
         out.append({"policy": policy, "row": "decision", "houses": houses, "episodes": n,
                     **proportion("success", sum(f("success")), n),
-                    "spl": round(mean(f("spl")), 4),
                     "regret_m": round(mean(f("regret_m")), 4),
-                    **proportion("success_first_decision", sum(f("success_first_decision")), n),
                     "planned_m": round(mean(f("planned_m")), 3),
                     **proportion("matches_2d", sum(f("matches_2d")), n)})
         planned, driven = sum(f("planned_m")), sum(f("driven_m"))

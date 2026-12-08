@@ -236,8 +236,8 @@ def run(house_seed, policy_specs, count, spin_demo, out_dir):
                 twin = play(load_policy(spec), house, ep, DEFAULT_MAX_DECISIONS, np.random.default_rng([house_seed, i]))
                 rows.append({
                     "house": house_seed, "episode": i, "policy": getattr(policy, "name", spec),
-                    "success": int(m.success), "spl": round(m.spl, 4), "regret_m": round(m.regret_m, 4),
-                    "success_first_decision": int(m.success_first_decision), "decisions": m.decisions,
+                    "success": int(m.success), "regret_m": round(m.regret_m, 4),
+                    "decisions": m.decisions,
                     "planned_m": round(m.distance_m, 3), "driven_m": round(runner.driven, 3),
                     "overhead": round(runner.driven / m.distance_m - 1, 4) if m.distance_m > 0 else 0.0,
                     "nav_failures": nav_failures,

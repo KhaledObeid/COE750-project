@@ -309,7 +309,7 @@ LABELS = {"random": "Random", "nearest": "Nearest-unexplored", "follower": "Gree
           "bayes_nominal": "Bayes-nominal", "optimum": "Optimum", "ppo_conf": "PPO-Conf",
           "ppo_binary": "PPO-Binary", "ppo_noprior": "PPO-NoPrior"}
 ORDER = ("random", "nearest", "follower", "bayes_nominal", "ppo_noprior", "ppo_binary", "ppo_conf", "optimum")
-METRICS = ("regret_m", "success", "spl", "success_first_decision", "distance_m")
+METRICS = ("regret_m", "success", "success_first_decision", "distance_m")
 
 
 def methods():

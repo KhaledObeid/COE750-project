@@ -10,7 +10,7 @@ PyTorch network on the saved pool house, in the training environment.
 
 For every Gazebo episode (50 per house, gazebo_runner.gazebo_episodes) and
 both Gazebo policies (the exported PPO-Conf run and the greedy follower), the
-episode is played in 2D and its success, SPL, regret and planned distance are
+episode is played in 2D and its success, regret and planned distance are
 written to results/gazebo/reference_2d.csv. Episodes 1-25 of each house are
 E1 test episodes, so for them the reference is also checked against the
 stored E1 records (results/e1/main_rho0.4.npz); a mismatch stops the script.
@@ -36,7 +36,7 @@ GAZEBO_POLICY = REPO / "gazebo" / "policies" / "ppo_conf.npz"
 E1_RECORDS = REPO / "results" / "e1" / "main_rho0.4.npz"
 OUT = REPO / "results" / "gazebo" / "reference_2d.csv"
 FIRST_TEST_HOUSE = 200_000
-FIELDS = ("success", "spl", "regret_m", "distance_m")
+FIELDS = ("success", "regret_m", "distance_m")
 
 
 def ppo_policy():
@@ -67,7 +67,7 @@ def main():
                 search = play(policy, house, ep, DEFAULT_MAX_DECISIONS, np.random.default_rng([house_seed, i]))
                 m = episode_metrics(search, solve_episode(house, ep, DEFAULT_MAX_DECISIONS))
                 row = {"policy": name, "house": house_seed, "episode": i, "success": int(m.success),
-                       "spl": round(m.spl, 6), "regret_m": round(m.regret_m, 6), "distance_m": round(m.distance_m, 6)}
+                       "regret_m": round(m.regret_m, 6), "distance_m": round(m.distance_m, 6)}
                 rows.append(row)
                 if i < E1_PER_HOUSE:  # an E1 test episode: must equal the stored E1 record
                     j = (house_seed - FIRST_TEST_HOUSE) * E1_PER_HOUSE + i

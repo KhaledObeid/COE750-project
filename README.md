@@ -46,7 +46,6 @@ Symbols:
 Metrics:
 - **Regret**: meters lost against the exact optimum, judged per decision.
 - **House-width**: the longest planned distance in a house, the unit of the reward.
-- **SPL**: success weighted by path length.
 - **First-decision success**: the first room searched holds the object.
 - **t-interval**: a 95% confidence interval from Student's t distribution over training seeds.
 - **Wilson interval**: a 95% confidence interval for a proportion.
@@ -172,7 +171,7 @@ World and rules (shared by the 2D simulator and Gazebo):
 
 Optimum, metrics and baselines:
 - `trustmap/optimum.py`: exact optimum by value iteration (160 states), fixed-order return lines and the trust threshold c*
-- `trustmap/metrics.py`: success, SPL, first-decision success, decision regret (Points 6b, 8b)
+- `trustmap/metrics.py`: success, first-decision success, decision regret (Points 6b, 8b)
 - `trustmap/baselines.py`: random, nearest-unexplored, greedy map follower, Bayes-nominal (Point 8d), and Bayes-calibrated for E3 (Q16)
 - `trustmap/calibration.py`: fitted kappa for Bayes-calibrated (one-parameter logistic regression, Q16)
 - `trustmap/qlearning.py`: tabular Q-learning with exploring starts (Point 8c, Q20)

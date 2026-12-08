@@ -1,10 +1,9 @@
-"""Per-episode metrics: Point 6b (success, SPL, first-decision success) and 8b (regret).
+"""Per-episode metrics: Point 6b (success, first-decision success) and 8b (regret).
 
-SPL is Success weighted by Path Length (Anderson et al., 2018):
-    SPL = success * shortest / max(taken, shortest)
-Here "shortest" is the planned distance from the start room straight to the
-object's room, and "taken" is the planned meters the policy spent. A failed
-episode scores 0. Everything is reported in meters (6a).
+SPL (success weighted by path length) was dropped on 2026-12-07: the report
+used it in one table cell only, and with room-to-room distances even the
+optimum scores below 1, so it was not comparable with ObjectNav SPL.
+Everything is reported in meters (6a).
 
 Decision regret (Point 8b) judges each decision by what was knowable when it
 was made, not by where the object turned out to be:
@@ -23,7 +22,6 @@ from trustmap.optimum import solve_episode
 @dataclass(frozen=True)
 class EpisodeMetrics:
     success: bool
-    spl: float
     success_first_decision: bool  # found on the very first search (6b extra metric)
     decisions: int
     distance_m: float
@@ -52,12 +50,8 @@ def episode_metrics(search, solution=None):
     """
     if not search.done:
         raise ValueError("episode not finished")
-    ep = search.episode
-    shortest = float(search.house.distances[ep.start_room, ep.object_room])
-    spl = shortest / max(search.distance_m, shortest) if search.success else 0.0
     return EpisodeMetrics(
         success=search.success,
-        spl=spl,
         success_first_decision=search.success and search.decisions == 1,
         decisions=search.decisions,
         distance_m=search.distance_m,

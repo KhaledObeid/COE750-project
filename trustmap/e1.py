@@ -55,7 +55,7 @@ CONDITIONS = {
     "extra_houses": Condition("extra_houses", pool="test_extra"),
 }
 FINAL_RHO = 0.4  # Q17b
-METRICS = ("regret_m", "success", "spl", "success_first_decision", "distance_m")
+METRICS = ("regret_m", "success", "success_first_decision", "distance_m")
 PPO_MAIN = (("ppo_conf", "PPO-Conf", "conf"), ("ppo_binary", "PPO-Binary", "binary"),
             ("ppo_noprior", "PPO-NoPrior", "noprior"))
 
