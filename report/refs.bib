@@ -1,8 +1,10 @@
 % Bibliography for the report (Point 11a).
 % Entries below come from docs/DECISIONS.md or are standard references for the
 % methods used. Check every field (authors, venue, year, pages) against the
-% original paper before submission; add the 2024-2026 related-work papers
-% (at least 10) from the Zotero collection.
+% original paper before submission. Related-work entries (2024-2026) were added
+% on 2026-12-08 from the publisher or arXiv pages; still to check: the page
+% range of bogenberger2026glasses (starts at p. 3342) and the volume of
+% schmalstieg2023himos.
 
 @inproceedings{deitke2022procthor,
   title     = {{ProcTHOR}: Large-Scale Embodied {AI} Using Procedural Generation},
@@ -48,23 +50,23 @@
 }
 
 @article{castelobranco2026,
-  title   = {(title to be filled in)},
-  author  = {Castelo-Branco and others},
+  title   = {Integrating Deep {RL} and {Bayesian} Inference for {ObjectNav} in Mobile Robotics},
+  author  = {Castelo-Branco, Jo{\~a}o and Santos-Victor, Jos{\'e} and Bernardino, Alexandre},
   journal = {arXiv preprint arXiv:2603.25366},
   year    = {2026}
 }
 
 @inproceedings{marques2024overconfidence,
   title     = {On the Overconfidence Problem in Semantic {3D} Mapping},
-  author    = {Marques and others},
+  author    = {Marques, Joao Marcos Correia and Zhai, Albert J. and Wang, Shenlong and Hauser, Kris},
   booktitle = {IEEE International Conference on Robotics and Automation (ICRA)},
   year      = {2024},
   doi       = {10.1109/ICRA57147.2024.10611306}
 }
 
 @inproceedings{prasanna2024perception,
-  title     = {Perception Matters},
-  author    = {Prasanna and others},
+  title     = {Perception Matters: Enhancing Embodied {AI} with Uncertainty-Aware Semantic Segmentation},
+  author    = {Prasanna, Sai and Honerkamp, Daniel and Sirohi, Kshitij and Welschehold, Tim and Burgard, Wolfram and Valada, Abhinav},
   booktitle = {International Symposium on Robotics Research (ISRR)},
   year      = {2024}
 }
@@ -99,4 +101,119 @@
   edition   = {2nd},
   publisher = {MIT Press},
   year      = {2018}
+}
+
+% ---------------- Related work (Section III) ----------------
+
+@article{sun2025survey,
+  title   = {A Survey of Object Goal Navigation},
+  author  = {Sun, Jingwen and Wu, Jing and Ji, Ze and Lai, Yu-Kun},
+  journal = {IEEE Transactions on Automation Science and Engineering},
+  volume  = {22},
+  pages   = {2292--2308},
+  year    = {2025},
+  doi     = {10.1109/TASE.2024.3378010}
+}
+
+@inproceedings{chaplot2020semexp,
+  title     = {Object Goal Navigation using Goal-Oriented Semantic Exploration},
+  author    = {Chaplot, Devendra Singh and Gandhi, Dhiraj Prakashchand and Gupta, Abhinav and Salakhutdinov, Ruslan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020}
+}
+
+@article{schmalstieg2023himos,
+  title   = {Learning Hierarchical Interactive Multi-Object Search for Mobile Manipulation},
+  author  = {Schmalstieg, Fabian and Honerkamp, Daniel and Welschehold, Tim and Valada, Abhinav},
+  journal = {IEEE Robotics and Automation Letters},
+  year    = {2023}
+}
+
+@inproceedings{yokoyama2024vlfm,
+  title     = {{VLFM}: Vision-Language Frontier Maps for Zero-Shot Semantic Navigation},
+  author    = {Yokoyama, Naoki and Ha, Sehoon and Batra, Dhruv and Wang, Jiuguang and Bucher, Bernadette},
+  booktitle = {IEEE International Conference on Robotics and Automation (ICRA)},
+  pages     = {42--48},
+  year      = {2024},
+  doi       = {10.1109/ICRA57147.2024.10610712}
+}
+
+@inproceedings{busch2025onemap,
+  title     = {One Map to Find Them All: Real-time Open-Vocabulary Mapping for Zero-shot Multi-Object Navigation},
+  author    = {Busch, Finn Lukas and Homberger, Timon and Ortega-Peimbert, Jes{\'u}s and Yang, Quantao and Andersson, Olov},
+  booktitle = {IEEE International Conference on Robotics and Automation (ICRA)},
+  pages     = {14835--14842},
+  year      = {2025},
+  doi       = {10.1109/ICRA55743.2025.11128393}
+}
+
+@article{paudel2026llmsearch,
+  title   = {Object Search in Partially-Known Environments via {LLM}-informed Model-based Planning and Prompt Selection},
+  author  = {Paudel, Abhishek and Khanal, Abhish and Arnob, Raihan I. and Hossain, Shahriar and Stein, Gregory J.},
+  journal = {arXiv preprint arXiv:2603.23800},
+  year    = {2026}
+}
+
+@inproceedings{tang2025trupomdp,
+  title     = {{Tru-POMDP}: Task Planning Under Uncertainty via Tree of Hypotheses and Open-Ended {POMDPs}},
+  author    = {Tang, Wenjing and He, Xinyu and Huang, Yongxi and Xiao, Yunxiao and Lu, Cewu and Cai, Panpan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2025}
+}
+
+@inproceedings{bajpai2025uncertainty,
+  title     = {Uncertainty-Informed Active Perception for Open Vocabulary Object Goal Navigation},
+  author    = {Bajpai, Utkarsh and R{\"u}ckin, Julius and Stachniss, Cyrill and Popovi{\'c}, Marija},
+  booktitle = {European Conference on Mobile Robots (ECMR)},
+  year      = {2025},
+  doi       = {10.1109/ECMR65884.2025.11162987}
+}
+
+@article{bogenberger2026glasses,
+  title   = {Where Did {I} Leave My Glasses? {Open}-Vocabulary Semantic Exploration in Real-World Semi-Static Environments},
+  author  = {Bogenberger, Benjamin and Harrison, Oliver and Dahanaggamaarachchi, Orrin and Brunke, Lukas and Qian, Jingxing and Zhou, Siqi and Schoellig, Angela P.},
+  journal = {IEEE Robotics and Automation Letters},
+  volume  = {11},
+  number  = {3},
+  year    = {2026},
+  doi     = {10.1109/LRA.2026.3656790}
+}
+
+@inproceedings{ko2024care,
+  title     = {Context-Aware Replanning with Pre-Explored Semantic Map for Object Navigation},
+  author    = {Ko, Po-Chen and Su, Hung-Ting and Chen, Ching-Yuan and Yeh, Jia-Fong and Sun, Min and Hsu, Winston H.},
+  booktitle = {Conference on Robot Learning (CoRL), PMLR},
+  volume    = {270},
+  pages     = {4253--4267},
+  year      = {2024}
+}
+
+@article{an2026sernav,
+  title   = {Semantic Evidence Regulation via Relational Bias for Zero-Shot Object Navigation},
+  author  = {An, Weitao and Xu, Chenghao and Yang, Xu and Deng, Cheng},
+  journal = {arXiv preprint arXiv:2606.10348},
+  year    = {2026}
+}
+
+@article{bockrath2025trustnav,
+  title   = {Trustworthy Navigation with Variational Policy in Deep Reinforcement Learning},
+  author  = {Bockrath, Karla and Ernst, Liam and Nadeem, Rohaan and Pedraza, Bryan and Dera, Dimah},
+  journal = {Frontiers in Robotics and AI},
+  volume  = {12},
+  year    = {2025},
+  doi     = {10.3389/frobt.2025.1652050}
+}
+
+@article{shoaeinaeini2024guiding,
+  title   = {Guiding Reinforcement Learning Using Uncertainty-Aware Large Language Models},
+  author  = {Shoaeinaeini, Maryam and Harrison, Brent},
+  journal = {arXiv preprint arXiv:2411.14457},
+  year    = {2024}
+}
+
+@article{jain2025guiding,
+  title   = {Guiding Exploration in Reinforcement Learning Through {LLM}-Augmented Observations},
+  author  = {Jain, Vaibhav and Grossmann, Gerrit},
+  journal = {arXiv preprint arXiv:2510.08779},
+  year    = {2025}
 }
