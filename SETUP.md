@@ -105,11 +105,7 @@ Run the tests (about 2 minutes; expect `90 passed`):
 python -m pytest
 ```
 
-If ROS 2 is installed and sourced in your shell (for example from `~/.bashrc`), ROS's pytest plugins break the run with errors such as `No module named 'yaml'`. Run it without them:
-
-```bash
-PYTHONPATH= PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest
-```
+This also works when ROS 2 is sourced in your shell: ROS adds seven pytest plugins that fail under the project's Python, and `pyproject.toml` switches them off by name.
 
 Then run one trained policy against the baselines on 200 episodes per corruption level (about 15 seconds):
 
@@ -182,7 +178,7 @@ The report reads its figures from `../results/figures/` and `report/figures/`, a
 | Symptom | Cause and fix |
 |---|---|
 | `numpy==2.5.5` has no matching distribution | The virtual environment uses Python 3.11 or older. Delete `.venv` and create it with Python 3.12 or newer (Step 2). |
-| pytest stops with `No module named 'yaml'` or errors inside `/opt/ros/humble` | ROS is sourced in the shell. Use the `PYTHONPATH= PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` form of the command (Step 4). |
+| pytest stops with `No module named 'yaml'` or errors inside `/opt/ros/humble` | Run pytest from the repository folder, so it reads `pyproject.toml`, which blocks the ROS plugins. If a newer ROS adds another plugin, run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest`. |
 | `pip install` downloads several GB of CUDA libraries on Linux | torch was installed from PyPI instead of the CPU index. Uninstall it and run the `--index-url .../whl/cpu` line first (Step 3). |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | PowerShell's execution policy. Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. |
 | `ModuleNotFoundError: No module named 'trustmap'` | Run `pip install -e .` inside the activated environment, and run commands from the repository folder. |

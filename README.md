@@ -159,7 +159,7 @@ python -m trustmap.animate_episode --house 200000 --episode 16 --policy gazebo/p
 python -m pytest
 ```
 
-On a machine with ROS 2 sourced, ROS's pytest plugins and Python path can break the run; use `PYTHONPATH= PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest`. Tests that need the RL libraries or the built house pools are skipped when those are missing.
+This works the same with ROS 2 sourced: `pyproject.toml` blocks the seven ROS pytest plugins (`launch_testing`, `ament_*`), which otherwise fail under the project's Python. All 90 tests should pass with none skipped; tests that need the RL libraries or the built house pools are skipped only when those are missing.
 
 ## Code layout
 

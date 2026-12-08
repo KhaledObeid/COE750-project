@@ -21,3 +21,16 @@ packages = ["trustmap"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# When ROS 2 Humble is sourced, its Python folder is on PYTHONPATH and pytest
+# auto-loads seven ROS test plugins that fail under the project's Python
+# (for example "No module named 'yaml'"). "-p no:NAME" blocks each one by name
+# before it is imported, so a plain `python -m pytest` works with or without ROS.
+addopts = [
+    "-p", "no:launch_testing",
+    "-p", "no:launch_ros",
+    "-p", "no:ament_copyright",
+    "-p", "no:ament_flake8",
+    "-p", "no:ament_lint",
+    "-p", "no:ament_pep257",
+    "-p", "no:ament_xmllint",
+]
