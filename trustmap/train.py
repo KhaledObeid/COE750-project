@@ -4,7 +4,7 @@ What one run does:
   1. builds 8 copies of the environment (vectorized environments: SB3 steps
      all 8 in turn and collects their decisions into one batch, so each
      update sees more varied data),
-  2. trains MaskablePPO with the 7c settings for 1 million decisions (7d),
+  2. trains MaskablePPO with the 7c settings for 3 million decisions (7d, L = 3M from the Q17a pilot),
   3. every 50,000 decisions pauses, plays a fixed set of validation-house
      episodes, and records the mean decision regret in meters (8b); the
      checkpoint with the lowest validation regret is saved as best_model.zip
@@ -33,7 +33,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 from trustmap.episode import DEFAULT_LAMBDA, DEFAULT_MAX_DECISIONS, EpisodeConfig
 from trustmap.env import TrustMapEnv
 from trustmap.evaluation import evaluate, make_episodes, solve_all, summarize
-from trustmap.observation import VARIANT_KEYS, Variant
+from trustmap.observation import VARIANT_KEYS
 from trustmap.ppo import NUM_ENVS, POLICY_KWARGS, PPO_SETTINGS, PPOPolicy
 from trustmap.pool import load_pool
 from trustmap.smoke_houses import smoke_pool

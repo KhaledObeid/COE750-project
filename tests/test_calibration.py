@@ -6,7 +6,7 @@ import pytest
 from conftest import random_house
 from trustmap.baselines import BayesCalibrated, BayesNominal
 from trustmap.calibration import calibrated_reliability, fit_inverse_kappa, fit_kappa, logit
-from trustmap.episode import EpisodeConfig, generate_episode
+from trustmap.episode import EpisodeConfig
 from trustmap.evaluation import evaluate, make_episodes, solve_all
 
 

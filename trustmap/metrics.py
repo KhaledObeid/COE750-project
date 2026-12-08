@@ -16,8 +16,6 @@ when every decision was an optimal one.
 
 from dataclasses import dataclass
 
-from trustmap.optimum import solve_episode
-
 
 @dataclass(frozen=True)
 class EpisodeMetrics:
