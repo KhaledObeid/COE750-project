@@ -1,4 +1,4 @@
-# Submission media
+# Media
 
 Pictures and videos that show each part of the project: the world, training, every experiment (E0-E3, H4, ProcTHOR-10K) and the Gazebo runs. Built by `python -m trustmap.media` from files in `results/`; nothing here is a new result. The 2D clips and the Gazebo episodes are illustrations chosen by fixed rules (module docstring of `trustmap/media.py`, `results/demo/README.md`), not result rows. In every clip the red star is the object (hidden from the robot), the blue frame is the room the map claims, grey rooms are searched, and each decision line gives that decision's regret in meters against the exact optimum.
 

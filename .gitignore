@@ -33,5 +33,3 @@ report/*.out
 report/*.synctex.gz
 report/*.tmp
 runs/*.log
-# git archive of HEAD for submission (build it again from the commit, not stored in git)
-submission/*.zip

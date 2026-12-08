@@ -1,8 +1,8 @@
 """Submission media: a few 2D clips that show each main result, and the media folder.
 
-    python -m trustmap.media                       # every clip, then submission/media/
+    python -m trustmap.media                       # every clip, then media/
     python -m trustmap.media --clips variants trust
-    python -m trustmap.media --folder-only         # only rebuild submission/media/
+    python -m trustmap.media --folder-only         # only rebuild media/
 
 Each clip plays ONE test episode side by side with several policies, so the
 only thing that differs between the panels is the policy. Every panel shows
@@ -41,7 +41,7 @@ then episode index), so the choice is not a hand search for a flattering case:
 PPO policies are the median-validation seed of each run group (as for
 Gazebo, 9e), with greedy actions. Clips are written as MP4 and GIF to
 results/media/, with clips.json recording each chosen episode and outcome.
-Then submission/media/ is assembled from these clips, the result figures and
+Then media/ is assembled from these clips, the result figures and
 the recorded Gazebo demo (see FOLDER below) with a README index.
 """
 
@@ -70,7 +70,7 @@ from trustmap.search import RoomSearch  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 CLIP_DIR = REPO / "results" / "media"
-FOLDER = REPO / "submission" / "media"
+FOLDER = REPO / "media"
 TEST_SEED = 200_000
 PER_HOUSE = 25
 STEP_M = 0.25      # robot moves this far per animation frame
@@ -340,9 +340,9 @@ def _draw_panel(ax, p):
     return dict(shades=shades, trail=trail, robot=robot, log=log)
 
 
-# ---------------------------------------------------------------- submission folder
+# ---------------------------------------------------------------- media folder
 
-# (file in the repository, name in submission/media/, one-line description for the README)
+# (file in the repository, name in media/, one-line description for the README)
 FIGURES = [
     ("results/figures/fig_search.png", "01_world_house_and_search_episode.png",
      "A generated test house (occupancy grid, rooms, viewpoints) and one search episode."),
@@ -399,11 +399,11 @@ GAZEBO = [
 
 
 def build_folder(clips_record):
-    """Assemble submission/media/ (copies only) and write its README."""
+    """Assemble media/ (copies only) and write its README."""
     if FOLDER.exists():
         shutil.rmtree(FOLDER)
     FOLDER.mkdir(parents=True)
-    lines = ["# Submission media", "",
+    lines = ["# Media", "",
              "Pictures and videos that show each part of the project: the world, training, every experiment "
              "(E0-E3, H4, ProcTHOR-10K) and the Gazebo runs. Built by `python -m trustmap.media` from files in "
              "`results/`; nothing here is a new result. The 2D clips and the Gazebo episodes are illustrations "
