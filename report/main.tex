@@ -37,7 +37,7 @@ them. Learned search policies are usually benchmarked only against heuristics, b
 We formulate room-level search in generated five-room houses where two parameters set how often the map is wrong and
 how far its confidence overstates or understates the truth. Since the generator is known and the task is small, value
 iteration with the true map reliability gives the exact optimum for every episode, and a policy's regret is its
-expected extra cost over that optimum in metres, a failed search costing one house-width (about 14~m). A policy trained with proximal policy optimization (PPO) from
+expected extra cost over that optimum in meters, a failed search costing one house-width (about 14~m). A policy trained with proximal policy optimization (PPO) from
 rewards alone, without access to the true reliability, stays within about 0.6~m of the optimum in unseen houses, even
 when the map is wrong 80\% of the time on average; a nearest-room explorer loses 2.5--7.6~m. Removing the confidence
 or the whole map from the policy's input raises regret, and blindly following the map becomes worse than ignoring it
@@ -188,14 +188,14 @@ splitting~\cite{lopes2010constrained}: a rectangular footprint is split into a p
 into rooms, giving a kitchen, a living room, a bedroom, a bathroom and a fifth room that is a second bedroom, an office
 or a dining room. Doors connect the rooms as a tree, so the path between two rooms may pass through others. Each house
 is rasterized into a 0.10~m occupancy grid inflated by the robot radius; the viewpoint of a room is the free cell
-nearest its centre, and the distance $d_{jk}$ is the length of the 8-connected A* path between viewpoints. The largest
+nearest its center, and the distance $d_{jk}$ is the length of the 8-connected A* path between viewpoints. The largest
 distance $D=\max_{j,k}d_{jk}$, used to normalize rewards and observations, averages 14.4~m. Training (5,000),
 validation (200) and test (200) houses come from disjoint generator seed ranges, so every test house is unseen during
 training. \figref{fig:search}(a) shows a test house.
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{fig_search}
 \caption{Test house 200,000 and one test episode at $\rho=0.4$. (a) The occupancy grid used by both simulators:
-walls (black), the area blocked by the 0.20~m robot radius (grey), room viewpoints (dots), the cells where the object
+walls (black), the area blocked by the 0.20~m robot radius (gray), room viewpoints (dots), the cells where the object
 may be placed (green), and the A* distances from the start room. (b) PPO-Conf does not follow the wrong claim
 ($c=0.62$) and finds the book in the bedroom. (c) The greedy map follower searches the claimed bathroom first and fails
 after three decisions. Numbers on the paths give the decision order; searched rooms are shaded and the square marks the
@@ -239,7 +239,7 @@ b_m=r,\quad b_s=0,\quad b_k=(1-r)\frac{w_o(\tau_k)}{\sum_{j\notin\{m,s\}}w_o(\ta
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{variable_hierarchy}
 \caption{How the variables of an episode depend on each other. White boxes are set by the experimenter for a training
-run or test condition; grey dashed boxes are drawn at reset and hidden from the policy; blue boxes are drawn at reset and
+run or test condition; gray dashed boxes are drawn at reset and hidden from the policy; blue boxes are drawn at reset and
 observed by the policy.}\label{fig:hierarchy}
 \end{figure*}
 
@@ -283,7 +283,7 @@ can match the optimum when training and test use the same $\kappa$.
 
 \subsection{Metrics}
 The main metric is the regret of an episode: over the decisions actually made, how much worse each one is than the
-optimal decision, in metres,
+optimal decision, in meters,
 \begin{equation}
 \mathcal R=D\sum_t\big[V^*(i_t,S_t)-Q^*(i_t,S_t,k_t)\big],\label{eq:regret}
 \end{equation}
@@ -294,7 +294,7 @@ charged its expected loss whatever its outcome: a wrong choice that happens to f
 and optimal play always scores 0, so $\mathcal R$ is much less noisy than the realized extra cost, although which
 decisions get made still depends on where the object is. The sum telescopes in expectation, so the mean of
 $\mathcal R$ equals the policy's expected cost minus the optimum's: extra planned travel, with a miss counted as $D$
-metres. We also report the success rate, the fraction of episodes in which the object is found within three
+meters. We also report the success rate, the fraction of episodes in which the object is found within three
 decisions. It is below 1 even for the optimum, which sometimes leaves the object's room for last, so it is compared
 with the optimum's own rate.
 
@@ -320,7 +320,7 @@ has the claimed flag and $c$ zeroed (a commonsense-only agent). The start-room f
 \begin{figure}[t]\centering
 \includegraphics[width=0.9\columnwidth]{fig_observation}
 \caption{The observation at the first decision of the episode in \figref{fig:search}: one row per room, in an order
-shuffled every episode (the room names in grey are not observed). Below, the columns each PPO variant sees; the others
+shuffled every episode (the room names in gray are not observed). Below, the columns each PPO variant sees; the others
 are set to 0.}\label{fig:obs}
 \end{figure}
 
@@ -404,7 +404,7 @@ decision success, no Nav2 failure, and detection by the virtual camera from the 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{fig_gazebo}
 \caption{The Gazebo setup, shown in test house 200,002 (a demo house, not one of the two evaluation houses). (a) The
-house exported from the same occupancy grid as the 2D simulator, with floors coloured by room type, the robot in the
+house exported from the same occupancy grid as the 2D simulator, with floors colored by room type, the robot in the
 living room and the target (red) in the bedroom. (b) The differential-drive robot; the lidar and the front camera are
 sensors without a visible body, so their mounting points are marked. (c) The robot's front camera when it finds the
 target in the demo episode of \figref{fig:demo}; detection itself uses the virtual camera of the 2D
@@ -522,7 +522,7 @@ $\kappa=1$; (b) PPO-Conf split at the median distance to the claimed room; (c) a
 
 \figref{fig:e2} uses 25,000 episodes, 1,911 of them without a $c^*$; the median $c^*$ is 0.46. PPO-Conf follows the
 claim at rates of 0.41, 0.53, 0.70 and 0.81 at $c-c^*=-0.075$, $-0.025$, $+0.025$ and $+0.075$, and at 0.97 or more
-from $+0.175$. The switch is centred on $c^*$, but it is a ramp about $\pm0.15$ wide instead of the optimum's step.
+from $+0.175$. The switch is centered on $c^*$, but it is a ramp about $\pm0.15$ wide instead of the optimum's step.
 Some distance dependence remains (\figref{fig:e2}(b)): at $c-c^*=-0.025$, far claims are followed at 0.64 and near
 claims at 0.41, so PPO-Conf follows far claims slightly too early. H2's prediction that PPO-Binary is flat was mis-specified. Its follow rate is flat against $c$, which it cannot see
 (0.62--0.63, panel c), but $c^*$ depends on distance and habit, which it does see, so against $c-c^*$ it rises from
