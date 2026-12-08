@@ -333,6 +333,144 @@ About 15 main slides following the report: problem and question, the two dials, 
 
 The README gives installation with pinned dependencies (Ubuntu and Windows for the 2D part, Ubuntu with ROS 2 Humble and Gazebo Fortress for the Gazebo part), then one command per experiment (pool generation, training, E0, E1, E2, E3, Gazebo), each of which writes its results files and regenerates its figure. The reported policies are saved as checkpoints (a 64-64 network is a few hundred kilobytes, so about 21 runs fit in the repository or a GitHub release), and the results files behind every figure and table are included, so every number can be checked without retraining. The demo videos are linked from the README as evidence of agent behavior. The code carries an MIT license and the same acknowledgement of libraries and AI assistance as the report. Rejected: A, a minimal README with install and train commands only (the guidelines ask for reproduction of the main results and saved policies); C, B plus a Docker image (extra work, and ROS 2 and Gazebo inside Docker add display and GPU issues).
 
+#### 11e: Final revision of the report for submission (locked 2026-12-08)
+
+Khaled's presentation is done, so the slide deck stays exactly as presented (no slide changes, no new speaker notes). This point revises the report only, to cover the guideline items that two grading reviews found missing: why RL suits the problem and an outline in the Introduction, hardware, software and hyperparameter choice in the Experimental Setup, sample efficiency, stability, exploration, reward exploitation and the failed v1 runs in the Discussion, and future work in the Conclusion. It also shortens the abstract and states that H3's Bayes-nominal half holds by construction. No new experiment, no retraining, no changed result; every new number comes from the "Facts for the final revision" section of `docs/STATUS.md` or from the report's tables. This point replaces the "about 8 pages" of 11a: the guidelines set no page limit. Aim to stay at 14 pages with every float on the page it is on now; if the PDF grows to 15 pages, apply the optional cuts O1-O3 in order, and if it is still 15 pages after that, keep 15 and tell Khaled. Apply R1-R12 exactly, in `report/main.tex`, then rebuild.
+
+**R1. Abstract.** Replace the whole abstract (between `\begin{abstract}` and `\end{abstract}`) with this text (199 words; the old one was 339):
+
+```latex
+Semantic maps tell a robot where an object was seen and how sure they are, but they are often wrong and their
+confidence miscalibrated. We ask whether a policy trained with proximal policy optimization (PPO) learns the right
+amount of trust in such a map. In generated five-room houses where two parameters set how often the map is wrong and
+how far its confidence is off, value iteration gives the exact optimum of every episode, and regret is the expected
+extra travel over it. Trained from rewards alone, PPO stays within 0.6~m of the optimum in unseen houses about 14~m
+across, even when the map is wrong 80\% of the time, while blindly following the map falls behind ignoring it beyond
+40--60\%. Removing the confidence or the whole map from PPO's input raises its regret. This holds on 100 ProcTHOR-10K
+houses without retraining, and a robot executing PPO's decisions with Nav2 in Gazebo succeeds in 88 of 100 episodes.
+PPO's trust rises gradually around the optimal threshold, not as a switch. Training on a consistently overconfident
+map lowers PPO's regret there from 0.75 to 0.49~m, but a planner given the map's error model reaches the optimum.
+```
+
+**R2. Section labels.** Add `\label{sec:background}` to `\section{Background}`, `\label{sec:method}` to `\section{Methodology}`, `\label{sec:agents}` to `\subsection{Observation and agents}`, `\label{sec:setup}` to `\section{Experimental Setup}`, `\label{sec:results}` to `\section{Results}`, `\label{sec:discussion}` to `\section{Discussion}` and `\label{sec:conclusion}` to `\section{Conclusion}`. Delete the comment line `% TODO (RL chat): the motivation paragraph ...` under `\section{Introduction}`.
+
+**R3. Why RL (Introduction).** In the second Introduction paragraph, the sentence ending "...departs from the true reliability." is followed by "The contributions are:". Insert this new paragraph between them, so that "The contributions are:" starts a paragraph of its own:
+
+```latex
+Reinforcement learning (RL) suits this decision for three reasons. The problem is sequential: every unsuccessful
+search changes where the object probably is, so the value of a choice depends on the choices that follow it. No fixed
+rule is right: the confidence above which the claim should be followed depends on the distances, the start room and
+where the target usually is, so it differs from episode to episode. And a deployed robot does not know the model:
+value iteration needs the map's true reliability and the process that generates its errors, while a policy trained
+from rewards needs neither. The exact optimum exists here only because we built the generator; it is the yardstick for
+the learned policy, not a method a robot could deploy, and two planners that are given the generator's model
+(\secref{sec:baselines}) show what knowing the model is worth.
+```
+
+**R4. Code link.** In the first contribution, replace "released as code." with:
+
+```latex
+released as code with the trained policies.\footnote{\url{https://github.com/KhaledObeid/COE750-project}}
+```
+
+**R5. Outline (Introduction).** Directly after the `\end{itemize}` of the contributions, add:
+
+```latex
+\secref{sec:background} introduces the RL methods used, \secref{sec:related} reviews related work,
+\secref{sec:method} defines the task, its exact optimum and the agents, \secref{sec:setup} gives the experimental
+setup and the hypotheses, \secref{sec:results} reports the results, \secref{sec:discussion} discusses them and their
+limitations, and \secref{sec:conclusion} concludes.
+```
+
+**R6. Training budget, hardware, software and hyperparameters (Experimental Setup, Training).** Replace the sentence "One run takes 30~min alone and 82--93~min when 7 share a 4-core Intel i5-1035G1." with:
+
+```latex
+A run is 3,014,656 decisions (184 updates of 16,384), roughly 1.6--2.1 million episodes for PPO-Conf (episodes were
+not counted; the range follows from its first-decision success). Training uses the CPU only (Intel Core i5-1035G1,
+4 cores and 8 threads, Ubuntu 22.04) with Python 3.14, PyTorch 2.15, Stable-Baselines3 and sb3-contrib 2.9.2 and
+Gymnasium 1.4; one run takes 30~min alone and 82--93~min when 7 run at once. The PPO settings of \secref{sec:agents}
+are the Stable-Baselines3 defaults except $\gamma$, $\lambda_\text{GAE}$ and the entropy coefficient, which follow from
+the three-decision horizon and the need to keep exploring. No search over hyperparameters or network size was run: a
+search over learning rate and entropy coefficient was planned only as a fallback for unstable training, which did not
+occur.
+```
+
+In the first sentence of the Gazebo subsection, add the versions: "Gazebo Fortress 6.18" next to Gazebo and "Nav2 1.1.20" where Nav2 is introduced, without changing anything else in that sentence.
+
+**R7. Sample efficiency and seed spread (Results, Training and the optimum check).** After the sentence that ends "...0.28~m (uniform placement)." add:
+
+```latex
+Taking the first check within 10\% of a curve's final value as convergence, PPO-NoPrior converges after 0.35M
+decisions, PPO-Binary after 0.75M and PPO-Conf after 1.25M (1.35M at $\kappa=0.5$, 0.85M at $\kappa=3$, 0.25M with
+uniform placement). No run diverged: at 3M the five seeds of each main variant lie within 0.1~m of each other
+(PPO-Conf 0.30--0.39~m, PPO-Binary 0.89--0.94~m, PPO-NoPrior 3.51--3.59~m).
+```
+
+**R8. Bayes planners as the literature's model-based planners (Methodology, Baselines).** After the last sentence of the Baselines subsection ("...show what knowing the model is worth.") add:
+
+```latex
+They stand in for the model-based planners of \secref{sec:related}~\cite{paudel2026llmsearch,tang2025trupomdp},
+given a correct model instead of one estimated by a language model.
+```
+
+**R9. H3 verdict (Results, Calibration study).** Replace the last two sentences of the E3 paragraph, from "H3 is supported: PPO-Conf is better in the matching cells, ..." to "...and at test $\kappa=3$ for $\rho\leq0.4$." with:
+
+```latex
+H3 is supported for PPO-Conf, which is better in the matching cells. The Bayes-nominal half of H3 holds by construction,
+since Bayes-nominal is exact at $\kappa=1$; the informative comparison is with PPO, and there Bayes-nominal is better
+than every PPO policy at test $\kappa=0.5$, and at test $\kappa=3$ for $\rho\leq0.4$.
+```
+
+**R10. Three new Discussion paragraphs.** Insert these three paragraphs directly before the paragraph that starts `\emph{Limitations.}`:
+
+```latex
+\emph{Sample efficiency, exploration and stability.} By tabular standards PPO is not sample-efficient: tabular
+Q-learning comes close to the optimum of one fixed configuration within 50,000 episodes (E0), while PPO-Conf needs about
+1.25M decisions, some 0.7--0.9M episodes, to come within 10\% of its final validation regret. The comparison is not
+like for like, since PPO learns one policy for every house, target, start room and confidence from 30 continuous
+inputs, which no table could enumerate. The variants converge in the order of what they must learn: PPO-NoPrior,
+which ignores the map, settles first at a high regret, and PPO-Conf, whose threshold moves with distance, start room
+and habit, settles last. PPO explores by sampling rooms from its own stochastic policy during training, and the
+entropy bonus keeps that policy from becoming deterministic early; this is what lets it discover that skipping a
+low-confidence claim pays. Evaluation uses greedy actions, so the results carry no sampling noise. Policy entropy was
+not logged, so how fast exploration decayed cannot be shown. Training was stable: no seed diverged, the seeds of each
+variant end within 0.1~m of each other, and the final checkpoint matches the selected one to within 0.01~m.
+
+\emph{Reward design and exploitation.} The reward is the planned travel in house-widths, with no shaping terms that a
+policy could collect without solving the task. The one opening for exploitation is the three-decision cap: without
+the miss penalty, a policy could leave a distant room for last and never pay to reach it, because failing would cost
+less than succeeding. The penalty of one house-width, at least the cost of that last trip, closes this opening; the
+optimum's own success rate below 1 (0.90 at $\rho=0.8$) comes from episodes in which the object is in the room it
+rationally leaves for last, not from an exploit. At the room level the mask rules out repeated searches. In Gazebo
+the only execution failures were 7 goals, all in one house, where the robot stopped making progress and Nav2 aborted
+after its recovery moves; collisions were not measured, since the robot has no contact sensor.
+
+\emph{A failed first version.} The first complete set of runs (v1, 1M decisions) gave each room five features,
+without the start-room flag. At the third decision the two searched rooms other than the current one then looked
+identical, although the belief \eqref{eq:belief} depends on which of them was the start room, so the observation was
+not Markov. On the E1 episodes the two possible start rooms call for different choices in 0.3--11\% of third-decision
+states, rising with $\rho$, which bounds the regret this could cause at 0.07~m. We added the flag, set the training
+length by the pilot rule and retrained every run; at $\rho=0.4$ PPO-Conf's regret moved from 0.43 to 0.39~m, a change
+that mixes both causes. All reported results come from the retrained runs.
+```
+
+**R11. Future work moves to the Conclusion.** Delete the Discussion paragraph that starts `\emph{Future work.}`. At the end of the Conclusion paragraph (after "...at a 1.4\% driving overhead."), add:
+
+```latex
+Practical next steps are to measure map errors on real semantic maps and train on them; to let the miscalibration
+depend on context, for example a map overconfident only when its claim disagrees with habit, where a single fitted
+$\kappa$ fails and a learned policy could adapt; to vary $\kappa$ from episode to episode; to let the map give a
+probability for every room; and to use a per-room network that is invariant to the order of the rows.
+```
+
+**R12. Cuts that offset the additions.** (a) In the paragraph after the E1 extra-rows table, replace "The choice of test houses adds little noise: the 95\% interval of PPO-Conf's mean regret over the 200 test-house means ($1.97\,\mathrm{sd}/\sqrt{200}$) is only $\pm0.02$--0.03~m, and on 1,000 further unseen houses" with "On 1,000 further unseen houses". (b) In the E3 paragraph, replace the sentence "The cost of a mismatch grows with its size: the policy trained at $\kappa=0.5$ averages 0.58~m at test 1 and 1.39~m at test 3 (2.18~m at $\rho=0.6$), and the policy trained at $\kappa=3$ averages 0.56~m at test 1 and 0.75~m at test 0.5." with "The cost of a mismatch grows with its size (\tabref{tab:e3})." Keep the first-decision success passage in E1 (Q8) and the hand-set table sentence in the Limitations (Q21b).
+
+**Optional cuts, only if the PDF exceeds 14 pages, in this order.** O1: in the E2 paragraph delete "(0.53--0.63 within $\pm0.15$ of $c^*$)". O2: in the Related Work paragraph on Castelo-Branco et al., delete ", with a reward of $-0.01$ per executed motion primitive and $+1$ on success". O3: in the Discussion's calibration paragraph delete the last sentence, "PPO-Conf has 0.18 and 0.39~m of regret at $\rho=0.2$ and 0.4 even with calibrated confidence, more than overconfidence costs the exact planner there (0.13 and 0.31~m)."
+
+**Checks after rebuilding.** No undefined references or citations, no overfull boxes, the footnote URL is clickable, the abstract has at most 200 words (`pdftotext`), and every number in R1, R3, R6, R7, R9, R10 and R11 is traced to a results file, a table or the STATUS facts (list each with its source in STATUS). Report the page count and which optional cuts, if any, were applied.
+
+Why (Claude's recommendation, accepted in advance by Khaled's request to maximize the grade): each change answers a named guideline item that the report skipped (Introduction: why RL and outline; Experimental Setup: hardware, software, hyperparameters; Discussion: exploration, stability, sample efficiency, reward exploitation, failed experiments; Conclusion: practical future improvements), the shorter abstract meets IEEE's 250-word limit, and the H3 sentence removes a verdict that a grader could call true by construction. Rejected: new experiments for the gaps (a hyperparameter ablation, logged entropy, the optimum for each masked variant), because they would add results after the presentation and need time the deadline does not leave; these are stated as not done instead.
+
 ### Engineering parameters: house generator, grid, camera and development house (answers Claude Code OPEN_QUESTIONS Q2–Q5, locked 2026-11-18)
 
 Guiding rule (Khaled, 2026-11-18): every step takes the simplest option that works, and no new dial is added unless a hypothesis needs it, so that it always stays clear what influences what. None of the settings below touches the trust question; they only have to produce sensible houses and paths.
@@ -417,6 +555,8 @@ All eleven points are complete. Next is the recap of every foundation, why it wa
 
 Pending for Claude Code (2026-11-20): implement the answers to Q15–Q21 (start-room flag, 1.4 m placement, Bayes-calibrated, exploring starts in E0, final-checkpoint row, Wilson intervals and wording), run the PPO-NoPrior pilot to fix the training length L, retrain all 21 runs at L, rerun every evaluation (E0–E3, λ, uniform, H4 and the H4 check, ProcTHOR with its conversion check), then the 200-episode Gazebo run and the demo material. Q1–Q14 were answered earlier.
 
+Pending for Claude Code (2026-12-08): commit this file as received, then apply Point 11e to the report (slides stay as presented), rebuild, run the 11e checks, and do the clean-clone submission check of Phase 2.
+
 Remaining: the recap. Pace: the go/no-go checkpoint is 20 November (PPO must clearly beat random).
 
 ## Proposed but not yet locked
@@ -425,7 +565,7 @@ Nothing: every item of the earlier proposal (optimal reference, baselines, learn
 
 ## Literature notes
 
-Marques et al., "On the Overconfidence Problem in Semantic 3D Mapping", ICRA 2024 (DOI 10.1109/ICRA57147.2024.10611306): Bayesian semantic fusion is overconfident; calibration helps downstream object search. Prasanna et al., "Perception Matters", ISRR 2024: policies trained on ground-truth semantics suffer from overconfidence when tested on noisy perception. DB-Nav (arXiv 2606.10348, 2026): handles "what not to trust" with relational biases in frontier scoring, not learning. These sit alongside the 16-paper reading list in the RL_project Zotero collection (being rebuilt on Windows in a new Zotero library).
+Marques et al., "On the Overconfidence Problem in Semantic 3D Mapping", ICRA 2024 (DOI 10.1109/ICRA57147.2024.10611306): Bayesian semantic fusion is overconfident; calibration helps downstream object search. Prasanna et al., "Perception Matters", ISRR 2024: policies trained on ground-truth semantics suffer from overconfidence when tested on noisy perception. SER-Nav (arXiv 2606.10348, 2026; its first arXiv version was titled DB-Nav, and the report and slides use SER-Nav): handles "what not to trust" with relational biases in frontier scoring, not learning. These sit alongside the 16-paper reading list in the RL_project Zotero collection (being rebuilt on Windows in a new Zotero library).
 
 Method references added 2026-11-16 (older than 2024, so they support Methods, not the 2024–2026 related-work count): Deitke et al., ProcTHOR, NeurIPS 2022; Lopes et al., constrained growth floor plans, Game-ON 2010; Cobbe et al., Quantifying Generalization in RL, ICML 2019; Li et al., HouseExpo, IROS 2020 (35,126 2D floor plans, about seven rooms per house on average; rejected as a data source, usable only as a citation for typical room counts).
 
