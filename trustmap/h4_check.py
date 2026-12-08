@@ -17,7 +17,7 @@ records (house, target, c, r) before use.
 Split: habit group (strong, weak) x whether the claimed room is the target's
 most likely room by habit in that house (the room with the highest habit
 weight; with a tie, any of the tied rooms counts). Gap = regret(PPO-NoPrior) -
-regret(PPO-Conf), paired by seed index with a 95% t-interval over the 5 paired
+regret(PPO-Conf), paired by seed number with a 95% t-interval over the 5 paired
 differences, exactly as H4 (Q12.4).
 """
 
@@ -31,6 +31,7 @@ from trustmap.experiments import (
     TEST_RHOS,
     TEST_SEED,
     load_records,
+    paired_per_seed,
     save_figure,
     t_interval,
 )
@@ -60,12 +61,11 @@ def rows():
         for group, gmask in (("strong habit", ~weak), ("weak habit", weak)):
             for claim, cmask in (("claim on habit room", on_habit), ("claim elsewhere", ~on_habit)):
                 mask = gmask & cmask
-                noprior = rec.per_seed("ppo_noprior", "regret_m", mask)
-                conf = rec.per_seed("ppo_conf", "regret_m", mask)
-                n = min(len(noprior), len(conf))
-                gap, half = t_interval(noprior[:n] - conf[:n])
-                c_mean, c_half = t_interval(conf[:n])
-                np_mean, np_half = t_interval(noprior[:n])
+                noprior, conf, seeds = paired_per_seed(rec, "ppo_noprior", rec, "ppo_conf", "regret_m", mask)
+                n = len(seeds)
+                gap, half = t_interval(noprior - conf)
+                c_mean, c_half = t_interval(conf)
+                np_mean, np_half = t_interval(noprior)
                 out.append({
                     "rho": rho, "group": group, "claim": claim, "episodes": int(mask.sum()),
                     "share_of_group": round(float(mask.sum() / gmask.sum()), 4),

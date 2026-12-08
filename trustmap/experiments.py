@@ -245,6 +245,21 @@ class Records:
         return np.array(out)
 
 
+def paired_per_seed(rec_a, key_a, rec_b, key_b, fld, mask=None):
+    """Per-seed means of two PPO methods, paired by seed number (seed k with seed k).
+
+    Only seeds that both have are kept, in increasing order, so a missing run
+    drops its pair instead of shifting every later seed onto the wrong partner.
+    Returns (a, b, seeds): two arrays of equal length and the seeds used.
+    """
+    seeds = sorted(set(rec_a.seeds(key_a)) & set(rec_b.seeds(key_b)))
+    a = np.array([float(rec_a.runs[(key_a, s)][fld][mask].mean() if mask is not None
+                        else rec_a.runs[(key_a, s)][fld].mean()) for s in seeds])
+    b = np.array([float(rec_b.runs[(key_b, s)][fld][mask].mean() if mask is not None
+                        else rec_b.runs[(key_b, s)][fld].mean()) for s in seeds])
+    return a, b, seeds
+
+
 def load_records(experiment, condition, rho):
     data = np.load(records_path(experiment, condition, rho))
     rec = Records({k.split("/", 1)[1]: data[k] for k in data.files if k.startswith("episode/")})

@@ -37,6 +37,7 @@ from trustmap.experiments import (
     Condition,
     evaluate_condition,
     load_records,
+    paired_per_seed,
     ppo_methods,
     records_path,
     save_figure,
@@ -98,18 +99,17 @@ def table_rows(condition):
 def h4_rows():
     """H4: PPO-NoPrior regret minus PPO-Conf regret, for weak- and strong-habit targets.
 
-    Seeds are paired by index (NoPrior seed k with Conf seed k); the interval is
-    a t-interval over these paired differences.
+    Seeds are paired by seed number (NoPrior seed k with Conf seed k); the
+    interval is a t-interval over these paired differences.
     """
     rows = []
     main = CONDITIONS["main"]
     for rho in TEST_RHOS:
         rec = load_records("e1", main, rho)
         for group, mask in (("weak habit", rec.episode["weak_habit"]), ("strong habit", ~rec.episode["weak_habit"])):
-            noprior = rec.per_seed("ppo_noprior", "regret_m", mask)
-            conf = rec.per_seed("ppo_conf", "regret_m", mask)
-            n = min(len(noprior), len(conf))
-            mean, half = t_interval(noprior[:n] - conf[:n])
+            noprior, conf, seeds = paired_per_seed(rec, "ppo_noprior", rec, "ppo_conf", "regret_m", mask)
+            n = len(seeds)
+            mean, half = t_interval(noprior - conf)
             rows.append({"rho": rho, "group": group, "pairs": n, "gap_m": round(mean, 4),
                          "gap_ci95": round(half, 4), "episodes": int(mask.sum())})
     return rows
@@ -126,10 +126,11 @@ def final_checkpoint_rows():
     rows = []
     for key, label, _ in PPO_MAIN:
         sel, fin = selected.per_seed(key, "regret_m"), final.per_seed(key, "regret_m")
-        n = min(len(sel), len(fin))
+        sel_paired, fin_paired, seeds = paired_per_seed(selected, key, final, key, "regret_m")
+        n = len(seeds)
         s_mean, s_half = t_interval(sel)
         f_mean, f_half = t_interval(fin)
-        d_mean, d_half = t_interval(fin[:n] - sel[:n])
+        d_mean, d_half = t_interval(fin_paired - sel_paired)
         rows.append({"rho": FINAL_RHO, "method": label, "seeds": n,
                      "selected_regret_m": round(s_mean, 4), "selected_regret_m_ci95": round(s_half, 4),
                      "final_regret_m": round(f_mean, 4), "final_regret_m_ci95": round(f_half, 4),
