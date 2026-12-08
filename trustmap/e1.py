@@ -145,7 +145,7 @@ def figures(rows, h4):
     import matplotlib.pyplot as plt
 
     main = [r for r in rows if r["condition"] == "main"]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
     for ax, metric, title in ((axes[0], "regret_m", "Decision regret (m, lower is better)"),
                               (axes[1], "success", "Success rate")):
         for label in dict.fromkeys(r["method"] for r in main):
@@ -160,9 +160,15 @@ def figures(rows, h4):
         ax.set_xlabel("corruption level rho")
         ax.set_title(title, fontsize=10)
         ax.grid(alpha=0.3)
-    axes[0].legend(fontsize=7)
+    # One legend for both panels, below them, so it covers no line.
+    handles, labels = axes[0].get_legend_handles_labels()
+    # The bottom 15% of the figure is kept free for it; the total height stays that of the old figure.
+    fig.tight_layout(rect=(0, 0.15, 1, 1))
+    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
     save_figure(fig, "e1_regret")
     plt.close(fig)
+
+    slide_h1_figure(main, plt)
 
     fig, ax = plt.subplots(figsize=(5, 3.5))
     width = 0.07
@@ -172,10 +178,39 @@ def figures(rows, h4):
         ax.bar(x, [r["gap_m"] for r in pts], width, yerr=[r["gap_ci95"] for r in pts], capsize=3, label=group)
     ax.set_xlabel("corruption level rho")
     ax.set_ylabel("regret(PPO-NoPrior) - regret(PPO-Conf) (m)")
-    ax.set_title("H4: value of the map by habit strength", fontsize=10)
     ax.legend(fontsize=8)
     ax.grid(alpha=0.3, axis="y")
     save_figure(fig, "h4_habit_gap")
+    plt.close(fig)
+
+
+# Slide colors of the H1 chart (the deck's palette); baselines without seeds have no band.
+SLIDE_H1 = (("Nearest-unexplored", "#A9B8BF"), ("PPO-NoPrior", "#667784"), ("Greedy map follower", "#D9573A"),
+            ("PPO-Binary", "#E9A93B"), ("PPO-Conf", "#2F7F79"))
+
+
+def slide_h1_figure(main, plt):
+    """H1 regret chart for the slides: the five agents of the slide, with 95% t-interval bands over seeds."""
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    for label, color in SLIDE_H1:
+        pts = [r for r in main if r["method"] == label]
+        x = np.array([r["rho"] for r in pts])
+        y = np.array([r["regret_m"] for r in pts])
+        h = np.array([r["regret_m_ci95"] for r in pts])
+        ax.plot(x, y, "-o", color=color, label=label, markersize=5, linewidth=2)
+        if h.any():
+            ax.fill_between(x, y - h, y + h, color=color, alpha=0.25, linewidth=0)
+    ax.set_xlabel("corruption level \u03c1 (how often the map is wrong)", fontsize=11)
+    ax.set_ylabel("regret above the optimum (m)", fontsize=11)
+    ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8])
+    ax.tick_params(labelsize=10)
+    ax.grid(alpha=0.3)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3, fontsize=10, frameon=False)
+    ax.text(0.5, -0.42, "shaded: 95% t-interval over 5 training seeds (at most \u00b10.11 m, so mostly hidden by the line)",
+            transform=ax.transAxes, ha="center", fontsize=8, color="#667784")
+    save_figure(fig, "e1_regret_slide")
     plt.close(fig)
 
 

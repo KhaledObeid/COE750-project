@@ -107,7 +107,6 @@ def figure(rows_):
         ax.grid(alpha=0.3, axis="y")
         ax.legend(fontsize=7)
     axes[0].set_ylabel("regret(PPO-NoPrior) - regret(PPO-Conf) (m)")
-    fig.suptitle(f"H4 check ({POST_HOC}): value of the map by habit strength and claimed room", fontsize=10)
     save_figure(fig, "h4_check")
     plt.close(fig)
 

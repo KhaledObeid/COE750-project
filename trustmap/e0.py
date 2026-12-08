@@ -115,26 +115,31 @@ def main():
     import matplotlib.pyplot as plt
 
     x = [r["episodes"] for r in curve]
-    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+    # Drawn at the printed size of one IEEE column (3.5 in wide), so 7 pt here is 7 pt on paper,
+    # and short enough (1.75 in) to keep its place in the page layout.
+    plt.rcParams.update({"font.size": 7, "axes.labelsize": 7, "xtick.labelsize": 6.5, "ytick.labelsize": 6.5})
+    fig, axes = plt.subplots(1, 2, figsize=(3.5, 1.75))
     axes[0].errorbar(x, [r["max_q_error"] for r in curve], yerr=[r["max_q_error_ci95"] for r in curve],
-                     marker="o", capsize=3, label="mean over configurations")
-    axes[0].plot(x, [r["max_q_error_worst"] for r in curve], "k:", marker=".", label="worst configuration")
+                     marker="o", markersize=2.5, capsize=1.5, label="mean")
+    axes[0].plot(x, [r["max_q_error_worst"] for r in curve], "k:", marker=".", markersize=3, label="worst config.")
     axes[0].set_ylabel("largest |Q - Q*| (house-widths)")
     axes[0].set_yscale("log")
-    axes[0].legend(fontsize=8)
-    for k, label in (("first_agreement", "first room"), ("state_agreement", "all decision states, strict"),
-                     ("state_agreement_tol", "all decision states, 0.01 tie tolerance")):
+    axes[0].set_ylim(0.008, 0.6)  # room at the bottom left for the legend
+    axes[0].legend(fontsize=6.5, loc="lower left", handlelength=1.5, borderpad=0.3, labelspacing=0.2)
+    for k, label in (("first_agreement", "first room"), ("state_agreement", "all states"),
+                     ("state_agreement_tol", "all states, 0.01 ties")):
         axes[1].errorbar(x, [r[k] for r in curve], yerr=[r[f"{k}_ci95"] for r in curve], marker="o",
-                         capsize=3, label=label)
+                         markersize=2.5, capsize=1.5, label=label)
     axes[1].set_ylabel("greedy choice = optimum")
-    axes[1].set_ylim(0, 1.05)
-    axes[1].legend(fontsize=8)
+    axes[1].set_ylim(0.3, 1.02)  # lowest interval end is 0.68; room below it for the legend
+    axes[1].legend(fontsize=6.5, loc="lower right", handlelength=1.5, borderpad=0.3, labelspacing=0.2)
     for ax in axes:
         ax.set_xscale("log")
-        ax.set_xlabel("Q-learning training episodes")
+        ax.set_xlabel("Q-learning episodes")
         ax.grid(alpha=0.3)
-    fig.suptitle("E0: tabular Q-learning (exploring starts) against value iteration", fontsize=10)
+    fig.tight_layout(w_pad=0.6)
     save_figure(fig, "e0_qlearning")
+    plt.rcParams.update(plt.rcParamsDefault)
     plt.close(fig)
 
 
