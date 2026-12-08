@@ -31,24 +31,16 @@
 
 \maketitle
 \begin{abstract}
-A robot searching for an object can use a semantic map that names the room where the object was seen, together with
-a confidence. Such maps are often wrong and their confidence miscalibrated, so the robot must decide how far to trust
-them. Learned search policies are usually benchmarked only against heuristics, because the optimal policy is unknown.
-We formulate room-level search in generated five-room houses where two parameters set how often the map is wrong and
-how far its confidence overstates or understates the truth. Since the generator is known and the task is small, value
-iteration with the true map reliability gives the exact optimum for every episode, and a policy's regret is its
-expected extra cost over that optimum in meters, a failed search costing one house-width (about 14~m). A policy trained with proximal policy optimization (PPO) from
-rewards alone, without access to the true reliability, stays within about 0.6~m of the optimum in unseen houses, even
-when the map is wrong 80\% of the time on average; a nearest-room explorer loses 2.5--7.6~m. Removing the confidence
-or the whole map from the policy's input raises regret, and blindly following the map becomes worse than ignoring it
-once the map is wrong 40--60\% of the time, while PPO never does. Both results hold without retraining on 100 ProcTHOR-10K houses, where PPO's regret rises by at most 0.15~m,
-and a robot that executes PPO's decisions with the Nav2 navigation stack in Gazebo succeeds end to end in 88 of 100
-episodes while driving 1.4\% more than planned.
-PPO's tendency to search the claimed room first rises gradually around the optimal confidence threshold rather than
-switching at it. On a consistently overconfident map, PPO trained on that map has 0.49~m of regret, against 0.75~m
-when trained on calibrated maps and 0.67~m for an exact planner that takes the confidence at face value; a planner
-that fits the miscalibration from data reaches the optimum, and both degrade when the calibration shifts after
-training.
+Semantic maps tell a robot where an object was seen and how sure they are, but they are often wrong and their
+confidence miscalibrated. We ask whether a policy trained with proximal policy optimization (PPO) learns the right
+amount of trust in such a map. In generated five-room houses where two parameters set how often the map is wrong and
+how far its confidence is off, value iteration gives the exact optimum of every episode, and regret is the expected
+extra travel over it. Trained from rewards alone, PPO stays within 0.6~m of the optimum in unseen houses about 14~m
+across, even when the map is wrong 80\% of the time, while blindly following the map falls behind ignoring it beyond
+40--60\%. Removing the confidence or the whole map from PPO's input raises its regret. This holds on 100 ProcTHOR-10K
+houses without retraining, and a robot executing PPO's decisions with Nav2 in Gazebo succeeds in 88 of 100 episodes.
+PPO's trust rises gradually around the optimal threshold, not as a switch. Training on a consistently overconfident
+map lowers PPO's regret there from 0.75 to 0.49~m, but a planner given the map's error model reaches the optimum.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -56,7 +48,6 @@ Object search, semantic maps, reinforcement learning, PPO, calibration, value it
 \end{IEEEkeywords}
 
 \section{Introduction}
-% TODO (RL chat): the motivation paragraph may cite more of the 2024--2026 related-work papers once Sec. III exists.
 A semantic map tells a mobile robot where objects were seen before, for example that the mug is in the kitchen with
 confidence 0.8. Such a map can be wrong in two ways: the claim can be outdated or mislabeled, and the confidence can be
 miscalibrated. Bayesian fusion of semantic detections is systematically
@@ -71,11 +62,21 @@ right amount of trust, and how far it is from the optimum. The search is reduced
 five-room house to search next. Distances stay metric, so the confidence above which the map should be followed
 depends on how far away the claimed room is, and the optimal policy of every episode can be computed exactly. Two
 parameters control the map: the corruption level $\rho$, the average probability that the claim is wrong, and the
-calibration factor $\kappa$, which sets how far the displayed confidence departs from the true reliability. The
-contributions are:
+calibration factor $\kappa$, which sets how far the displayed confidence departs from the true reliability.
+
+Reinforcement learning (RL) suits this decision for three reasons. The problem is sequential: every unsuccessful
+search changes where the object probably is, so the value of a choice depends on the choices that follow it. No fixed
+rule is right: the confidence above which the claim should be followed depends on the distances, the start room and
+where the target usually is, so it differs from episode to episode. And a deployed robot does not know the model:
+value iteration needs the map's true reliability and the process that generates its errors, while a policy trained
+from rewards needs neither. The exact optimum exists here only because we built the generator; it is the yardstick for
+the learned policy, not a method a robot could deploy, and two planners that are given the generator's model
+(\secref{sec:baselines}) show what knowing the model is worth.
+
+The contributions are:
 \begin{itemize}
 \item A room-level search task in generated houses with independent control of $\rho$ and $\kappa$ and an exact
-optimum for every episode, released as code.
+optimum for every episode, released as code with the trained policies.\footnote{\url{https://github.com/KhaledObeid/COE750-project}}
 \item An evaluation of how far PPO's trust in the map is from optimal as the map becomes less reliable, with ablations
 that remove the confidence or the whole map, a test on unseen houses from the ProcTHOR-10K
 dataset~\cite{deitke2022procthor}, and execution of the decisions by a simulated robot in Gazebo (H1, H2 and H4,
@@ -83,8 +84,12 @@ dataset~\cite{deitke2022procthor}, and execution of the decisions by a simulated
 \item A calibration study comparing PPO with planners that take the confidence at face value or fit its miscalibration
 from data, under matching and shifted calibration (H3).
 \end{itemize}
+\secref{sec:background} introduces the RL methods used, \secref{sec:related} reviews related work,
+\secref{sec:method} defines the task, its exact optimum and the agents, \secref{sec:setup} gives the experimental
+setup and the hypotheses, \secref{sec:results} reports the results, \secref{sec:discussion} discusses them and their
+limitations, and \secref{sec:conclusion} concludes.
 
-\section{Background}
+\section{Background}\label{sec:background}
 \subsection{MDPs, value iteration and Q-learning}
 A finite Markov decision process (MDP) has states $\mathcal S$, actions $\mathcal A$, transition probabilities
 $P(s'\mid s,a)$, rewards $R$ and a discount $\gamma\in[0,1]$. The optimal action value satisfies the Bellman optimality
